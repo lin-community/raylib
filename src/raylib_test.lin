@@ -235,3 +235,106 @@ fun TestUnavailableLibraryErrorHandling(t: ^testing.Test) {
 		t.Equal(LoadedLibraryPath(), "")
 	}
 }
+
+@Test
+fun TestResourceValidityAndErrorConstants(t: ^testing.Test) {
+	t.Equal(ERR_INIT_FAILED, -3)
+	t.Equal(ERR_RESOURCE_LOAD_FAILED, -4)
+	t.Equal(ERR_LIBRARY_NOT_FOUND, -1)
+	t.Equal(ERR_SYMBOL_NOT_FOUND, -2)
+
+	t.Assert(!IsTextureValid(EmptyTexture()))
+	t.Assert(!IsFontValid(EmptyFont()))
+	t.Assert(!IsSoundValid(EmptySound()))
+	t.Assert(!IsMusicValid(EmptyMusic()))
+
+	let validTex = Texture2D{
+		id: 7
+		width: 64
+		height: 32
+		mipmaps: 1
+		format: 7
+	}
+	t.Assert(IsTextureValid(validTex))
+	let zeroDimTex = Texture2D{
+		id: 7
+		width: 0
+		height: 32
+		mipmaps: 1
+		format: 7
+	}
+	t.Assert(!IsTextureValid(zeroDimTex))
+
+	let validFont = Font{
+		baseSize: 10
+		glyphCount: 95
+		glyphPadding: 0
+		texture: validTex
+		recs: .None
+		glyphs: .None
+	}
+	t.Assert(IsFontValid(validFont))
+
+	var validSound = EmptySound()
+	validSound.frameCount = 100
+	let fakeBuf: ?*rAudioBuffer = .Some(unsafe { 0x1000 as USize as *rAudioBuffer })
+	validSound.stream.buffer = fakeBuf
+	t.Assert(IsSoundValid(validSound))
+
+	var validMusic = EmptyMusic()
+	validMusic.frameCount = 100
+	validMusic.ctxData = .Some(unsafe { 0x2000 as USize as *ffi.CVoid })
+	t.Assert(IsMusicValid(validMusic))
+}
+
+@When(BuildTarget.OS == .Windows)
+fun HostSystemLibraryPath() -> String {
+	"kernel32.dll"
+}
+
+@When(BuildTarget.OS == .MacOS)
+fun HostSystemLibraryPath() -> String {
+	"/usr/lib/libSystem.B.dylib"
+}
+
+@When(BuildTarget.OS != .Windows && BuildTarget.OS != .MacOS)
+fun HostSystemLibraryPath() -> String {
+	"libc.so.6"
+}
+
+@Test
+fun TestLoaderContinuesPastSymbolMiss(t: ^testing.Test) {
+	let bad = HostSystemLibraryPath()
+	let cands = CandidateLibraryPaths(bad)
+	match LoadApi(bad) {
+		.Ok(api) => t.Assert(api.LibraryPath() != bad)
+		.Err(err) => {
+			t.Equal(err.code, ERR_SYMBOL_NOT_FOUND)
+			t.Assert(err.message.Contains(cands[cands.Len() - 1]))
+		}
+	}
+}
+
+@Test
+fun TestConcurrentDefaultLoader(t: ^testing.Test) {
+	let tasks: List[Task[I64]] = []
+	var i: I64 = 0
+	for i < 8 {
+		tasks.Push(spawn {
+			match LoadApi("") {
+				.Ok(api) => api.Handle() as USize as I64
+				.Err(_) => 0
+			}
+		})
+		i += 1
+	}
+	var first: I64 = -1
+	for tk in tasks {
+		let h = tk.Join()
+		if first == -1 {
+			first = h
+		} else {
+			t.Equal(h, first)
+		}
+	}
+}
