@@ -2,6 +2,13 @@
 
 import std.ffi
 
+/// Error code: invalid argument passed to a checked Raylib wrapper.
+pub const ERR_INVALID_ARGUMENT: I32 = -5
+/// Error code: Raylib failed to initialize a window or audio device.
+pub const ERR_INIT_FAILED: I32 = -3
+/// Error code: Raylib failed to load a texture, font, sound, or music resource.
+pub const ERR_RESOURCE_LOAD_FAILED: I32 = -4
+
 /// High-level handle to the loaded Raylib 5 shared library with ergonomic Lin string marshalling.
 pub struct Raylib {
 	api: ^Api
@@ -46,21 +53,52 @@ def Raylib {
 	}
 
 	/// Opens a Raylib window and returns a `Window` handle suitable for `defer win.Close()`.
-
+	///
+	/// If initialization fails, the returned handle is marked closed (`IsReady()` is false).
+	/// Prefer `TryOpenWindow` when the failure needs to be surfaced as an error.
 	pub fun OpenWindow(self, width: I32, height: I32, title: String) -> Window {
+		match self.TryOpenWindow(width, height, title) {
+			.Ok(win) => win
+			.Err(_) => Window{ state: box WindowState{ api: self.api; closed: true } }
+		}
+	}
+
+	/// Opens a Raylib window, returning `ERR_INIT_FAILED` if `InitWindow` leaves the window unready.
+
+	pub fun TryOpenWindow(self, width: I32, height: I32, title: String) -> Window ! LoadError {
+		if width <= 0 || height <= 0 {
+			return .Err(LoadError.New(ERR_INVALID_ARGUMENT, "window dimensions must be positive"))
+		}
 		let ctitle = unsafe ffi.ToCString(title)
 		defer {
 			unsafe ffi.Free(ctitle as *ffi.CVoid)
 		}
 		self.api.InitWindow(width, height, .Some(ctitle))
-		Window{ state: box WindowState{ api: self.api; closed: false } }
+		if !self.api.IsWindowReady() {
+			return .Err(LoadError.New(ERR_INIT_FAILED, "InitWindow failed (window is not ready)"))
+		}
+		.Ok(Window{ state: box WindowState{ api: self.api; closed: false } })
 	}
 
 	/// Initializes the Raylib audio device and returns an `Audio` handle suitable for `defer audio.Close()`.
-
+	///
+	/// If initialization fails, the returned handle is marked closed (`IsReady()` is false).
+	/// Prefer `TryOpenAudio` when the failure needs to be surfaced as an error.
 	pub fun OpenAudio(self) -> Audio {
+		match self.TryOpenAudio() {
+			.Ok(audio) => audio
+			.Err(_) => Audio{ state: box AudioState{ api: self.api; closed: true } }
+		}
+	}
+
+	/// Initializes the Raylib audio device, returning `ERR_INIT_FAILED` if it is not ready.
+
+	pub fun TryOpenAudio(self) -> Audio ! LoadError {
 		self.api.InitAudioDevice()
-		Audio{ state: box AudioState{ api: self.api; closed: false } }
+		if !self.api.IsAudioDeviceReady() {
+			return .Err(LoadError.New(ERR_INIT_FAILED, "InitAudioDevice failed (audio device is not ready)"))
+		}
+		.Ok(Audio{ state: box AudioState{ api: self.api; closed: false } })
 	}
 
 	// --- Timing & Screen ---
@@ -226,11 +264,27 @@ def Raylib {
 	// --- Textures & Fonts ---
 
 	pub fun LoadTexture(self, fileName: String) -> Texture2D {
+		match self.TryLoadTexture(fileName) {
+			.Ok(tex) => tex
+			.Err(_) => EmptyTexture()
+		}
+	}
+
+	/// Loads a texture from `fileName`, returning `ERR_RESOURCE_LOAD_FAILED` if Raylib yields an invalid texture.
+
+	pub fun TryLoadTexture(self, fileName: String) -> Texture2D ! LoadError {
+		if fileName == "" {
+			return .Err(LoadError.New(ERR_INVALID_ARGUMENT, "texture fileName cannot be empty"))
+		}
 		let cname = unsafe ffi.ToCString(fileName)
 		defer {
 			unsafe ffi.Free(cname as *ffi.CVoid)
 		}
-		self.api.LoadTexture(.Some(cname))
+		let tex = self.api.LoadTexture(.Some(cname))
+		if !IsTextureValid(tex) {
+			return .Err(LoadError.New(ERR_RESOURCE_LOAD_FAILED, "failed to load texture: " + fileName))
+		}
+		.Ok(tex)
 	}
 
 	pub fun UnloadTexture(self, texture: Texture2D) {
@@ -242,11 +296,27 @@ def Raylib {
 	}
 
 	pub fun LoadFont(self, fileName: String) -> Font {
+		match self.TryLoadFont(fileName) {
+			.Ok(font) => font
+			.Err(_) => EmptyFont()
+		}
+	}
+
+	/// Loads a font from `fileName`, returning `ERR_RESOURCE_LOAD_FAILED` if Raylib yields an invalid font.
+
+	pub fun TryLoadFont(self, fileName: String) -> Font ! LoadError {
+		if fileName == "" {
+			return .Err(LoadError.New(ERR_INVALID_ARGUMENT, "font fileName cannot be empty"))
+		}
 		let cname = unsafe ffi.ToCString(fileName)
 		defer {
 			unsafe ffi.Free(cname as *ffi.CVoid)
 		}
-		self.api.LoadFont(.Some(cname))
+		let font = self.api.LoadFont(.Some(cname))
+		if !IsFontValid(font) {
+			return .Err(LoadError.New(ERR_RESOURCE_LOAD_FAILED, "failed to load font: " + fileName))
+		}
+		.Ok(font)
 	}
 
 	pub fun UnloadFont(self, font: Font) {
@@ -268,11 +338,27 @@ def Raylib {
 	}
 
 	pub fun LoadSound(self, fileName: String) -> Sound {
+		match self.TryLoadSound(fileName) {
+			.Ok(sound) => sound
+			.Err(_) => EmptySound()
+		}
+	}
+
+	/// Loads a sound from `fileName`, returning `ERR_RESOURCE_LOAD_FAILED` if Raylib yields an invalid sound.
+
+	pub fun TryLoadSound(self, fileName: String) -> Sound ! LoadError {
+		if fileName == "" {
+			return .Err(LoadError.New(ERR_INVALID_ARGUMENT, "sound fileName cannot be empty"))
+		}
 		let cname = unsafe ffi.ToCString(fileName)
 		defer {
 			unsafe ffi.Free(cname as *ffi.CVoid)
 		}
-		self.api.LoadSound(.Some(cname))
+		let sound = self.api.LoadSound(.Some(cname))
+		if !IsSoundValid(sound) {
+			return .Err(LoadError.New(ERR_RESOURCE_LOAD_FAILED, "failed to load sound: " + fileName))
+		}
+		.Ok(sound)
 	}
 
 	pub fun UnloadSound(self, sound: Sound) {
@@ -284,11 +370,27 @@ def Raylib {
 	}
 
 	pub fun LoadMusicStream(self, fileName: String) -> Music {
+		match self.TryLoadMusicStream(fileName) {
+			.Ok(music) => music
+			.Err(_) => EmptyMusic()
+		}
+	}
+
+	/// Loads a music stream from `fileName`, returning `ERR_RESOURCE_LOAD_FAILED` if Raylib yields an invalid stream.
+
+	pub fun TryLoadMusicStream(self, fileName: String) -> Music ! LoadError {
+		if fileName == "" {
+			return .Err(LoadError.New(ERR_INVALID_ARGUMENT, "music fileName cannot be empty"))
+		}
 		let cname = unsafe ffi.ToCString(fileName)
 		defer {
 			unsafe ffi.Free(cname as *ffi.CVoid)
 		}
-		self.api.LoadMusicStream(.Some(cname))
+		let music = self.api.LoadMusicStream(.Some(cname))
+		if !IsMusicValid(music) {
+			return .Err(LoadError.New(ERR_RESOURCE_LOAD_FAILED, "failed to load music stream: " + fileName))
+		}
+		.Ok(music)
 	}
 
 	pub fun UnloadMusicStream(self, music: Music) {
@@ -318,7 +420,13 @@ def Window {
 	/// Loads the default Raylib shared library and opens a window.
 	pub fun Open(width: I32, height: I32, title: String) -> Window ! LoadError {
 		let rl = try Raylib.Load()
-		.Ok(rl.OpenWindow(width, height, title))
+		rl.TryOpenWindow(width, height, title)
+	}
+
+	/// Opens a window on an already-loaded `Raylib` handle, surfacing initialization failures.
+
+	pub fun OpenWith(rl: Raylib, width: I32, height: I32, title: String) -> Window ! LoadError {
+		rl.TryOpenWindow(width, height, title)
 	}
 
 	/// Closes the window (idempotent).
@@ -433,7 +541,13 @@ def Audio {
 	/// Loads the default Raylib shared library and initializes the audio device.
 	pub fun Open() -> Audio ! LoadError {
 		let rl = try Raylib.Load()
-		.Ok(rl.OpenAudio())
+		rl.TryOpenAudio()
+	}
+
+	/// Opens an audio device on an already-loaded `Raylib` handle, surfacing initialization failures.
+
+	pub fun OpenWith(rl: Raylib) -> Audio ! LoadError {
+		rl.TryOpenAudio()
 	}
 
 	/// Closes the audio device (idempotent).

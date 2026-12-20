@@ -8,6 +8,7 @@ Raylib 5 dynamic FFI bindings and idiomatic 2D/3D graphics, input, and audio wra
 - **Exact C ABI layout**: `@ReprC` definitions for `Vector2`, `Vector3`, `Vector4`/`Quaternion`, `Matrix`, `Color`, `Rectangle`, `Image`, `Texture`/`Texture2D`/`TextureCubemap`, `RenderTexture`/`RenderTexture2D`, `GlyphInfo`, `Font`, `Camera2D`, `Camera3D`/`Camera`, `Wave`, `AudioStream`, `Sound`, and `Music`.
 - **Ergonomic Lin API**: `Raylib`, `Window` (`defer win.Close()`), `Audio` (`defer audio.Close()`), `win.DrawFrame(...)`, automatic C-string marshalling, standard Raylib color presets (`WHITE()`, `BLACK()`, `RED()`, `RAYWHITE()`, etc.), and vector/rectangle/camera/matrix math helpers.
 - **Headless-safe**: `IsAvailable()` and structured `LoadError` (`ERR_LIBRARY_NOT_FOUND` / `ERR_SYMBOL_NOT_FOUND`) allow graceful detection in CI and headless environments.
+- **Checked Initialization & Resource Loading**: `TryOpenWindow` / `TryOpenAudio` (and `Window.OpenWith` / `Audio.OpenWith`) return `ERR_INIT_FAILED` when `IsWindowReady` / `IsAudioDeviceReady` fails; `TryLoadTexture` / `TryLoadFont` / `TryLoadSound` / `TryLoadMusicStream` return `ERR_RESOURCE_LOAD_FAILED` on empty/invalid resources, with `Is*Valid` and `Empty*` helpers.
 
 ## Library Resolution
 

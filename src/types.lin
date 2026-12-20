@@ -514,3 +514,79 @@ pub fun MatrixIdentity() -> Matrix {
 		m15: 1.0
 	}
 }
+
+// --- Resource Validity & Empty Constructors ---
+
+/// Returns `true` if `texture` refers to a loaded Raylib texture (`id != 0`).
+pub fun IsTextureValid(texture: Texture2D) -> Bool {
+	texture.id != 0 && texture.width > 0 && texture.height > 0
+}
+
+/// Returns `true` if `font` refers to a loaded Raylib font.
+pub fun IsFontValid(font: Font) -> Bool {
+	font.texture.id != 0 && font.glyphCount > 0
+}
+
+/// Returns `true` if `sound` refers to a loaded Raylib sound sample.
+pub fun IsSoundValid(sound: Sound) -> Bool {
+	sound.frameCount > 0 && sound.stream.buffer != .None
+}
+
+/// Returns `true` if `music` refers to a loaded Raylib music stream.
+pub fun IsMusicValid(music: Music) -> Bool {
+	music.ctxData != .None && music.frameCount > 0
+}
+
+/// Returns a zeroed (invalid) `Texture2D` placeholder.
+pub fun EmptyTexture() -> Texture2D {
+	Texture2D{
+		id: 0
+		width: 0
+		height: 0
+		mipmaps: 0
+		format: 0
+	}
+}
+
+/// Returns a zeroed (invalid) `Font` placeholder.
+pub fun EmptyFont() -> Font {
+	Font{
+		baseSize: 0
+		glyphCount: 0
+		glyphPadding: 0
+		texture: EmptyTexture()
+		recs: .None
+		glyphs: .None
+	}
+}
+
+/// Returns a zeroed (invalid) `Sound` placeholder.
+pub fun EmptySound() -> Sound {
+	Sound{
+		stream: AudioStream{
+		buffer: .None
+		processor: .None
+		sampleRate: 0
+		sampleSize: 0
+		channels: 0
+	}
+		frameCount: 0
+	}
+}
+
+/// Returns a zeroed (invalid) `Music` placeholder.
+pub fun EmptyMusic() -> Music {
+	Music{
+		stream: AudioStream{
+		buffer: .None
+		processor: .None
+		sampleRate: 0
+		sampleSize: 0
+		channels: 0
+	}
+		frameCount: 0
+		looping: false
+		ctxType: 0
+		ctxData: .None
+	}
+}
