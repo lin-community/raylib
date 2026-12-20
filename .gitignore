@@ -1,0 +1,8 @@
+.lin/
+*.exe
+*.out
+*.o
+*.obj
+*.dll
+*.so
+*.dylib

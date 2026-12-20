@@ -1,0 +1,465 @@
+//! Idiomatic high-level Lin wrapper over dynamically loaded Raylib 5 C API bindings.
+
+import std.ffi
+
+/// High-level handle to the loaded Raylib 5 shared library with ergonomic Lin string marshalling.
+pub struct Raylib {
+	api: ^Api
+}
+
+def Raylib {
+	/// Loads the Raylib shared library using `LIN_RAYLIB_LIB` or platform default candidates.
+	pub fun Load() -> Raylib ! LoadError {
+		let api = try LoadApi("")
+		.Ok(Raylib{ api: api })
+	}
+
+	/// Loads the Raylib shared library from an explicit path.
+
+	pub fun LoadFrom(path: String) -> Raylib ! LoadError {
+		let api = try LoadApi(path)
+		.Ok(Raylib{ api: api })
+	}
+
+	/// Returns the underlying raw FFI `Api` vtable.
+
+	pub fun Api(self) -> ^Api {
+		self.api
+	}
+
+	/// Returns the path of the loaded Raylib shared library.
+
+	pub fun LibraryPath(self) -> String {
+		self.api.LibraryPath()
+	}
+
+	/// Configures window flags prior to opening a window.
+
+	pub fun SetConfigFlags(self, flags: U32) {
+		self.api.SetConfigFlags(flags)
+	}
+
+	/// Sets the Raylib trace log threshold (`LOG_ALL` .. `LOG_NONE`).
+
+	pub fun SetTraceLogLevel(self, logLevel: I32) {
+		self.api.SetTraceLogLevel(logLevel)
+	}
+
+	/// Opens a Raylib window and returns a `Window` handle suitable for `defer win.Close()`.
+
+	pub fun OpenWindow(self, width: I32, height: I32, title: String) -> Window {
+		let ctitle = unsafe ffi.ToCString(title)
+		defer {
+			unsafe ffi.Free(ctitle as *ffi.CVoid)
+		}
+		self.api.InitWindow(width, height, .Some(ctitle))
+		Window{ state: box WindowState{ api: self.api; closed: false } }
+	}
+
+	/// Initializes the Raylib audio device and returns an `Audio` handle suitable for `defer audio.Close()`.
+
+	pub fun OpenAudio(self) -> Audio {
+		self.api.InitAudioDevice()
+		Audio{ state: box AudioState{ api: self.api; closed: false } }
+	}
+
+	// --- Timing & Screen ---
+
+	pub fun SetTargetFPS(self, fps: I32) {
+		self.api.SetTargetFPS(fps)
+	}
+
+	pub fun FrameTime(self) -> F32 {
+		self.api.GetFrameTime()
+	}
+
+	pub fun Time(self) -> F64 {
+		self.api.GetTime()
+	}
+
+	pub fun FPS(self) -> I32 {
+		self.api.GetFPS()
+	}
+
+	pub fun ScreenWidth(self) -> I32 {
+		self.api.GetScreenWidth()
+	}
+
+	pub fun ScreenHeight(self) -> I32 {
+		self.api.GetScreenHeight()
+	}
+
+	// --- Frame & Camera Modes ---
+
+	pub fun BeginDrawing(self) {
+		self.api.BeginDrawing()
+	}
+
+	pub fun EndDrawing(self) {
+		self.api.EndDrawing()
+	}
+
+	pub fun ClearBackground(self, color: Color) {
+		self.api.ClearBackground(color)
+	}
+
+	pub fun BeginMode2D(self, camera: Camera2D) {
+		self.api.BeginMode2D(camera)
+	}
+
+	pub fun EndMode2D(self) {
+		self.api.EndMode2D()
+	}
+
+	pub fun BeginMode3D(self, camera: Camera3D) {
+		self.api.BeginMode3D(camera)
+	}
+
+	pub fun EndMode3D(self) {
+		self.api.EndMode3D()
+	}
+
+	// --- Input ---
+
+	pub fun IsKeyPressed(self, key: I32) -> Bool {
+		self.api.IsKeyPressed(key)
+	}
+
+	pub fun IsKeyDown(self, key: I32) -> Bool {
+		self.api.IsKeyDown(key)
+	}
+
+	pub fun IsKeyReleased(self, key: I32) -> Bool {
+		self.api.IsKeyReleased(key)
+	}
+
+	pub fun IsKeyUp(self, key: I32) -> Bool {
+		self.api.IsKeyUp(key)
+	}
+
+	pub fun IsMouseButtonPressed(self, button: I32) -> Bool {
+		self.api.IsMouseButtonPressed(button)
+	}
+
+	pub fun IsMouseButtonDown(self, button: I32) -> Bool {
+		self.api.IsMouseButtonDown(button)
+	}
+
+	pub fun IsMouseButtonReleased(self, button: I32) -> Bool {
+		self.api.IsMouseButtonReleased(button)
+	}
+
+	pub fun IsMouseButtonUp(self, button: I32) -> Bool {
+		self.api.IsMouseButtonUp(button)
+	}
+
+	pub fun MouseX(self) -> I32 {
+		self.api.GetMouseX()
+	}
+
+	pub fun MouseY(self) -> I32 {
+		self.api.GetMouseY()
+	}
+
+	pub fun MousePosition(self) -> Vector2 {
+		self.api.GetMousePosition()
+	}
+
+	pub fun MouseWheelMove(self) -> F32 {
+		self.api.GetMouseWheelMove()
+	}
+
+	// --- 2D & 3D Basic Drawing ---
+
+	pub fun DrawPixel(self, posX: I32, posY: I32, color: Color) {
+		self.api.DrawPixel(posX, posY, color)
+	}
+
+	pub fun DrawLine(self, startPosX: I32, startPosY: I32, endPosX: I32, endPosY: I32, color: Color) {
+		self.api.DrawLine(startPosX, startPosY, endPosX, endPosY, color)
+	}
+
+	pub fun DrawCircle(self, centerX: I32, centerY: I32, radius: F32, color: Color) {
+		self.api.DrawCircle(centerX, centerY, radius, color)
+	}
+
+	pub fun DrawRectangle(self, posX: I32, posY: I32, width: I32, height: I32, color: Color) {
+		self.api.DrawRectangle(posX, posY, width, height, color)
+	}
+
+	pub fun DrawRectangleRec(self, rec: Rectangle, color: Color) {
+		self.api.DrawRectangleRec(rec, color)
+	}
+
+	pub fun DrawRectangleLines(self, posX: I32, posY: I32, width: I32, height: I32, color: Color) {
+		self.api.DrawRectangleLines(posX, posY, width, height, color)
+	}
+
+	pub fun DrawText(self, text: String, posX: I32, posY: I32, fontSize: I32, color: Color) {
+		let ctext = unsafe ffi.ToCString(text)
+		defer {
+			unsafe ffi.Free(ctext as *ffi.CVoid)
+		}
+		self.api.DrawText(.Some(ctext), posX, posY, fontSize, color)
+	}
+
+	pub fun DrawFPS(self, posX: I32, posY: I32) {
+		self.api.DrawFPS(posX, posY)
+	}
+
+	pub fun DrawGrid(self, slices: I32, spacing: F32) {
+		self.api.DrawGrid(slices, spacing)
+	}
+
+	pub fun DrawCube(self, position: Vector3, width: F32, height: F32, length: F32, color: Color) {
+		self.api.DrawCube(position, width, height, length, color)
+	}
+
+	pub fun DrawSphere(self, centerPos: Vector3, radius: F32, color: Color) {
+		self.api.DrawSphere(centerPos, radius, color)
+	}
+
+	pub fun DrawLine3D(self, startPos: Vector3, endPos: Vector3, color: Color) {
+		self.api.DrawLine3D(startPos, endPos, color)
+	}
+
+	// --- Textures & Fonts ---
+
+	pub fun LoadTexture(self, fileName: String) -> Texture2D {
+		let cname = unsafe ffi.ToCString(fileName)
+		defer {
+			unsafe ffi.Free(cname as *ffi.CVoid)
+		}
+		self.api.LoadTexture(.Some(cname))
+	}
+
+	pub fun UnloadTexture(self, texture: Texture2D) {
+		self.api.UnloadTexture(texture)
+	}
+
+	pub fun DrawTexture(self, texture: Texture2D, posX: I32, posY: I32, tint: Color) {
+		self.api.DrawTexture(texture, posX, posY, tint)
+	}
+
+	pub fun LoadFont(self, fileName: String) -> Font {
+		let cname = unsafe ffi.ToCString(fileName)
+		defer {
+			unsafe ffi.Free(cname as *ffi.CVoid)
+		}
+		self.api.LoadFont(.Some(cname))
+	}
+
+	pub fun UnloadFont(self, font: Font) {
+		self.api.UnloadFont(font)
+	}
+
+	pub fun DrawTextEx(self, font: Font, text: String, position: Vector2, fontSize: F32, spacing: F32, tint: Color) {
+		let ctext = unsafe ffi.ToCString(text)
+		defer {
+			unsafe ffi.Free(ctext as *ffi.CVoid)
+		}
+		self.api.DrawTextEx(font, .Some(ctext), position, fontSize, spacing, tint)
+	}
+
+	// --- Audio ---
+
+	pub fun IsAudioDeviceReady(self) -> Bool {
+		self.api.IsAudioDeviceReady()
+	}
+
+	pub fun LoadSound(self, fileName: String) -> Sound {
+		let cname = unsafe ffi.ToCString(fileName)
+		defer {
+			unsafe ffi.Free(cname as *ffi.CVoid)
+		}
+		self.api.LoadSound(.Some(cname))
+	}
+
+	pub fun UnloadSound(self, sound: Sound) {
+		self.api.UnloadSound(sound)
+	}
+
+	pub fun PlaySound(self, sound: Sound) {
+		self.api.PlaySound(sound)
+	}
+
+	pub fun LoadMusicStream(self, fileName: String) -> Music {
+		let cname = unsafe ffi.ToCString(fileName)
+		defer {
+			unsafe ffi.Free(cname as *ffi.CVoid)
+		}
+		self.api.LoadMusicStream(.Some(cname))
+	}
+
+	pub fun UnloadMusicStream(self, music: Music) {
+		self.api.UnloadMusicStream(music)
+	}
+
+	pub fun PlayMusicStream(self, music: Music) {
+		self.api.PlayMusicStream(music)
+	}
+
+	pub fun UpdateMusicStream(self, music: Music) {
+		self.api.UpdateMusicStream(music)
+	}
+}
+
+struct WindowState {
+	api: ^Api
+	closed: Bool
+}
+
+/// Scoped Raylib window handle designed for `defer win.Close()`.
+pub struct Window {
+	state: ^WindowState
+}
+
+def Window {
+	/// Loads the default Raylib shared library and opens a window.
+	pub fun Open(width: I32, height: I32, title: String) -> Window ! LoadError {
+		let rl = try Raylib.Load()
+		.Ok(rl.OpenWindow(width, height, title))
+	}
+
+	/// Closes the window (idempotent).
+
+	pub fun Close(self) {
+		if self.state.closed { return }
+		self.state.closed = true
+		self.state.api.CloseWindow()
+	}
+
+	/// Returns `true` if `Close()` has already been called.
+
+	pub fun IsClosed(self) -> Bool {
+		self.state.closed
+	}
+
+	/// Returns `true` if the window close button or `KEY_ESCAPE` was pressed.
+
+	pub fun ShouldClose(self) -> Bool {
+		if self.state.closed { return true }
+		self.state.api.WindowShouldClose()
+	}
+
+	/// Returns `true` if the window has been initialized successfully.
+
+	pub fun IsReady(self) -> Bool {
+		if self.state.closed { return false }
+		self.state.api.IsWindowReady()
+	}
+
+	/// Returns a `Raylib` handle sharing the same loaded library.
+
+	pub fun Raylib(self) -> Raylib {
+		Raylib{ api: self.state.api }
+	}
+
+	pub fun SetTargetFPS(self, fps: I32) {
+		self.state.api.SetTargetFPS(fps)
+	}
+
+	pub fun FrameTime(self) -> F32 {
+		self.state.api.GetFrameTime()
+	}
+
+	pub fun Time(self) -> F64 {
+		self.state.api.GetTime()
+	}
+
+	pub fun FPS(self) -> I32 {
+		self.state.api.GetFPS()
+	}
+
+	pub fun Width(self) -> I32 {
+		self.state.api.GetScreenWidth()
+	}
+
+	pub fun Height(self) -> I32 {
+		self.state.api.GetScreenHeight()
+	}
+
+	pub fun BeginDrawing(self) {
+		self.state.api.BeginDrawing()
+	}
+
+	pub fun EndDrawing(self) {
+		self.state.api.EndDrawing()
+	}
+
+	pub fun ClearBackground(self, color: Color) {
+		self.state.api.ClearBackground(color)
+	}
+
+	pub fun BeginMode2D(self, camera: Camera2D) {
+		self.state.api.BeginMode2D(camera)
+	}
+
+	pub fun EndMode2D(self) {
+		self.state.api.EndMode2D()
+	}
+
+	pub fun BeginMode3D(self, camera: Camera3D) {
+		self.state.api.BeginMode3D(camera)
+	}
+
+	pub fun EndMode3D(self) {
+		self.state.api.EndMode3D()
+	}
+
+	/// Runs a complete frame: `BeginDrawing()`, `ClearBackground(bg)`, `drawFn(rl)`, `EndDrawing()`.
+
+	pub fun DrawFrame(self, bg: Color, drawFn: (Raylib) -> Unit) {
+		self.state.api.BeginDrawing()
+		defer {
+			self.state.api.EndDrawing()
+		}
+		self.state.api.ClearBackground(bg)
+		drawFn(Raylib{ api: self.state.api })
+	}
+}
+
+struct AudioState {
+	api: ^Api
+	closed: Bool
+}
+
+/// Scoped Raylib audio device handle designed for `defer audio.Close()`.
+pub struct Audio {
+	state: ^AudioState
+}
+
+def Audio {
+	/// Loads the default Raylib shared library and initializes the audio device.
+	pub fun Open() -> Audio ! LoadError {
+		let rl = try Raylib.Load()
+		.Ok(rl.OpenAudio())
+	}
+
+	/// Closes the audio device (idempotent).
+
+	pub fun Close(self) {
+		if self.state.closed { return }
+		self.state.closed = true
+		self.state.api.CloseAudioDevice()
+	}
+
+	/// Returns `true` if `Close()` has already been called.
+
+	pub fun IsClosed(self) -> Bool {
+		self.state.closed
+	}
+
+	/// Returns `true` if the audio device has been initialized successfully.
+
+	pub fun IsReady(self) -> Bool {
+		if self.state.closed { return false }
+		self.state.api.IsAudioDeviceReady()
+	}
+
+	/// Returns a `Raylib` handle sharing the same loaded library.
+
+	pub fun Raylib(self) -> Raylib {
+		Raylib{ api: self.state.api }
+	}
+}

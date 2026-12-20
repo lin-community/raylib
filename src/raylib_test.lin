@@ -1,0 +1,237 @@
+@file:When(BuildTarget.IS_TEST)
+
+import std.ffi
+import std.testing
+
+fun ApproxEq(a: F32, b: F32, eps: F32) -> Bool {
+	let d = a - b
+	d >= -eps && d <= eps
+}
+
+@Test
+fun TestStructAbiSizes(t: ^testing.Test) {
+	// Fixed-size structs (platform-independent across 32/64-bit)
+	t.Equal(SizeOf[Vector2](), 8)
+	t.Equal(SizeOf[Vector3](), 12)
+	t.Equal(SizeOf[Vector4](), 16)
+	t.Equal(SizeOf[Quaternion](), 16)
+	t.Equal(SizeOf[Matrix](), 64)
+	t.Equal(SizeOf[Color](), 4)
+	t.Equal(SizeOf[Rectangle](), 16)
+	t.Equal(SizeOf[Texture](), 20)
+	t.Equal(SizeOf[Texture2D](), 20)
+	t.Equal(SizeOf[TextureCubemap](), 20)
+	t.Equal(SizeOf[RenderTexture](), 44)
+	t.Equal(SizeOf[RenderTexture2D](), 44)
+	t.Equal(SizeOf[Camera2D](), 24)
+	t.Equal(SizeOf[Camera3D](), 44)
+	t.Equal(SizeOf[Camera](), 44)
+
+	// Pointer-containing structs on 64-bit targets (sizeof(void*) == 8)
+	let ptrSize = SizeOf[?*ffi.CVoid]()
+	if ptrSize == 8 {
+		t.Equal(SizeOf[Image](), 24)
+		t.Equal(SizeOf[GlyphInfo](), 40)
+		t.Equal(SizeOf[Font](), 48)
+		t.Equal(SizeOf[Wave](), 24)
+		t.Equal(SizeOf[AudioStream](), 32)
+		t.Equal(SizeOf[Sound](), 40)
+		t.Equal(SizeOf[Music](), 56)
+	}
+}
+
+@Test
+fun TestEnumAndFlagConstants(t: ^testing.Test) {
+	t.Equal(RAYLIB_VERSION_MAJOR, 5)
+	t.Equal(RAYLIB_VERSION_MINOR, 5)
+	t.Equal(RAYLIB_VERSION_PATCH, 0)
+
+	t.Equal(FLAG_VSYNC_HINT, 64)
+	t.Equal(FLAG_FULLSCREEN_MODE, 2)
+	t.Equal(FLAG_WINDOW_RESIZABLE, 4)
+	t.Equal(FLAG_WINDOW_HIGHDPI, 8192)
+	t.Equal(FLAG_MSAA_4X_HINT, 32)
+
+	t.Equal(LOG_ALL, 0)
+	t.Equal(LOG_INFO, 3)
+	t.Equal(LOG_WARNING, 4)
+	t.Equal(LOG_ERROR, 5)
+	t.Equal(LOG_NONE, 7)
+
+	t.Equal(KEY_NULL, 0)
+	t.Equal(KEY_SPACE, 32)
+	t.Equal(KEY_A, 65)
+	t.Equal(KEY_Z, 90)
+	t.Equal(KEY_ESCAPE, 256)
+	t.Equal(KEY_ENTER, 257)
+	t.Equal(KEY_LEFT_SHIFT, 340)
+
+	t.Equal(MOUSE_BUTTON_LEFT, 0)
+	t.Equal(MOUSE_BUTTON_RIGHT, 1)
+	t.Equal(MOUSE_BUTTON_MIDDLE, 2)
+
+	t.Equal(CAMERA_PERSPECTIVE, 0)
+	t.Equal(CAMERA_ORTHOGRAPHIC, 1)
+	t.Equal(CAMERA_CUSTOM, 0)
+	t.Equal(CAMERA_FREE, 1)
+	t.Equal(CAMERA_FIRST_PERSON, 3)
+}
+
+@Test
+fun TestColorPresetsAndHelpers(t: ^testing.Test) {
+	t.Assert(ColorEquals(WHITE(), Rgba(255, 255, 255, 255)))
+	t.Assert(ColorEquals(BLACK(), Rgba(0, 0, 0, 255)))
+	t.Assert(ColorEquals(BLANK(), Rgba(0, 0, 0, 0)))
+	t.Assert(ColorEquals(RED(), Rgba(230, 41, 55, 255)))
+	t.Assert(ColorEquals(RAYWHITE(), Rgba(245, 245, 245, 255)))
+	t.Assert(ColorEquals(Rgb(10, 20, 30), Rgba(10, 20, 30, 255)))
+
+	let fromHex = ColorFromHex(0x11223344)
+	t.Equal(fromHex.r, 0x11 as U8)
+	t.Equal(fromHex.g, 0x22 as U8)
+	t.Equal(fromHex.b, 0x33 as U8)
+	t.Equal(fromHex.a, 0x44 as U8)
+
+	let translucent = ColorWithAlpha(RED(), 128)
+	t.Equal(translucent.r, 230 as U8)
+	t.Equal(translucent.g, 41 as U8)
+	t.Equal(translucent.b, 55 as U8)
+	t.Equal(translucent.a, 128 as U8)
+}
+
+@Test
+fun TestVectorAndRectHelpers(t: ^testing.Test) {
+	let a = Vec2(3.0, 4.0)
+	let b = Vec2(1.0, 2.0)
+	t.Assert(ApproxEq(Vec2LengthSq(a), 25.0, 0.0001))
+	t.Assert(ApproxEq(Vec2Length(a), 5.0, 0.0001))
+
+	let sum2 = Vec2Add(a, b)
+	t.Assert(ApproxEq(sum2.x, 4.0, 0.0001))
+	t.Assert(ApproxEq(sum2.y, 6.0, 0.0001))
+
+	let diff2 = Vec2Sub(a, b)
+	t.Assert(ApproxEq(diff2.x, 2.0, 0.0001))
+	t.Assert(ApproxEq(diff2.y, 2.0, 0.0001))
+
+	let scaled2 = Vec2Scale(b, 3.0)
+	t.Assert(ApproxEq(scaled2.x, 3.0, 0.0001))
+	t.Assert(ApproxEq(scaled2.y, 6.0, 0.0001))
+
+	t.Assert(ApproxEq(Vec2Dot(a, b), 11.0, 0.0001))
+
+	let n2 = Vec2Normalize(a)
+	t.Assert(ApproxEq(n2.x, 0.6, 0.0001))
+	t.Assert(ApproxEq(n2.y, 0.8, 0.0001))
+
+	let zeroNorm = Vec2Normalize(Vec2Zero())
+	t.Assert(ApproxEq(zeroNorm.x, 0.0, 0.0001))
+	t.Assert(ApproxEq(zeroNorm.y, 0.0, 0.0001))
+
+	let mid2 = Vec2Lerp(Vec2(0.0, 0.0), Vec2(10.0, 20.0), 0.25)
+	t.Assert(ApproxEq(mid2.x, 2.5, 0.0001))
+	t.Assert(ApproxEq(mid2.y, 5.0, 0.0001))
+	t.Assert(ApproxEq(Vec2Distance(Vec2(0.0, 0.0), a), 5.0, 0.0001))
+
+	// Vector3
+	let xAxis = Vec3(1.0, 0.0, 0.0)
+	let yAxis = Vec3(0.0, 1.0, 0.0)
+	let zAxis = Vec3Cross(xAxis, yAxis)
+	t.Assert(ApproxEq(zAxis.x, 0.0, 0.0001))
+	t.Assert(ApproxEq(zAxis.y, 0.0, 0.0001))
+	t.Assert(ApproxEq(zAxis.z, 1.0, 0.0001))
+	t.Assert(ApproxEq(Vec3Dot(xAxis, yAxis), 0.0, 0.0001))
+	t.Assert(ApproxEq(Vec3Length(Vec3(0.0, 3.0, 4.0)), 5.0, 0.0001))
+
+	let v4 = Vec4(1.0, 2.0, 3.0, 4.0)
+	t.Assert(ApproxEq(v4.w, 4.0, 0.0001))
+
+	// Rectangle
+	let r1 = Rect(10.0, 20.0, 100.0, 50.0)
+	let r2 = Rect(50.0, 40.0, 80.0, 40.0)
+	let r3 = Rect(200.0, 200.0, 10.0, 10.0)
+	t.Assert(RectContainsPoint(r1, Vec2(10.0, 20.0)))
+	t.Assert(RectContainsPoint(r1, Vec2(60.0, 45.0)))
+	t.Assert(!RectContainsPoint(r1, Vec2(111.0, 45.0)))
+	t.Assert(RectIntersects(r1, r2))
+	t.Assert(!RectIntersects(r1, r3))
+	let center = RectCenter(r1)
+	t.Assert(ApproxEq(center.x, 60.0, 0.0001))
+	t.Assert(ApproxEq(center.y, 45.0, 0.0001))
+
+	// Cameras & Matrix
+	let cam2d = DefaultCamera2D(Vec2(400.0, 300.0), Vec2Zero())
+	t.Assert(ApproxEq(cam2d.zoom, 1.0, 0.0001))
+	t.Assert(ApproxEq(cam2d.rotation, 0.0, 0.0001))
+
+	let cam3d = DefaultCamera3D(Vec3(10.0, 10.0, 10.0), Vec3Zero(), 45.0)
+	t.Equal(cam3d.projection, CAMERA_PERSPECTIVE)
+	t.Assert(ApproxEq(cam3d.fovy, 45.0, 0.0001))
+	t.Assert(ApproxEq(cam3d.up.y, 1.0, 0.0001))
+
+	let id = MatrixIdentity()
+	t.Assert(ApproxEq(id.m0, 1.0, 0.0001))
+	t.Assert(ApproxEq(id.m5, 1.0, 0.0001))
+	t.Assert(ApproxEq(id.m10, 1.0, 0.0001))
+	t.Assert(ApproxEq(id.m15, 1.0, 0.0001))
+	t.Assert(ApproxEq(id.m4, 0.0, 0.0001))
+}
+
+@Test
+fun TestLibraryPathResolution(t: ^testing.Test) {
+	let win = ResolveLibraryCandidates("/custom/raylib.dll", "/env/raylib.dll", "windows")
+	t.Assert(win.Len() >= 4)
+	t.Equal(win[0], "/custom/raylib.dll")
+	t.Equal(win[1], "/env/raylib.dll")
+	t.Equal(win[2], "raylib.dll")
+	t.Equal(win[3], "libraylib.dll")
+
+	// Deduplication check
+	let winDedup = ResolveLibraryCandidates("raylib.dll", "raylib.dll", "windows")
+	t.Equal(winDedup.Len(), 2)
+	t.Equal(winDedup[0], "raylib.dll")
+	t.Equal(winDedup[1], "libraylib.dll")
+
+	let mac = ResolveLibraryCandidates("", "", "macos")
+	t.Assert(mac.Len() >= 4)
+	t.Equal(mac[0], "libraylib.5.dylib")
+	t.Equal(mac[1], "libraylib.dylib")
+	t.Equal(mac[2], "/opt/homebrew/lib/libraylib.dylib")
+
+	let linux = ResolveLibraryCandidates("", "/opt/lib/libraylib.so", "linux")
+	t.Assert(linux.Len() >= 6)
+	t.Equal(linux[0], "/opt/lib/libraylib.so")
+	t.Equal(linux[1], "libraylib.so.550")
+	t.Equal(linux[2], "libraylib.so.5")
+	t.Equal(linux[3], "libraylib.so")
+
+	let hostCands = CandidateLibraryPaths("")
+	t.Assert(hostCands.Len() >= 2)
+}
+
+@Test
+fun TestUnavailableLibraryErrorHandling(t: ^testing.Test) {
+	// Missing explicit library path must fail cleanly with ERR_LIBRARY_NOT_FOUND
+	match LoadApi("__nonexistent_raylib_5_library_test__.dll") {
+		.Ok(_) => t.Fail("expected LoadApi to fail for nonexistent path")
+		.Err(err) => {
+			t.Equal(err.code, ERR_LIBRARY_NOT_FOUND)
+			t.Assert(err.ToString().Contains("LIN_RAYLIB_LIB"))
+		}
+	}
+
+	match Raylib.LoadFrom("__nonexistent_raylib_5_library_test__.so") {
+		.Ok(_) => t.Fail("expected Raylib.LoadFrom to fail for nonexistent path")
+		.Err(err) => {
+			t.Equal(err.code, ERR_LIBRARY_NOT_FOUND)
+		}
+	}
+
+	// IsAvailable() must never crash in headless/CI environments
+	let avail = IsAvailable()
+	if avail {
+		t.Assert(LoadedLibraryPath() != "")
+	} else {
+		t.Equal(LoadedLibraryPath(), "")
+	}
+}

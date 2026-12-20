@@ -1,0 +1,516 @@
+//! Idiomatic constructors, color presets, and math helpers for Raylib 5 C ABI types.
+
+fun SqrtF64(x: F64) -> F64 {
+	if x <= 0.0 { return 0.0 }
+	var guess = x
+	if guess < 1.0 {
+		guess = 1.0
+	}
+	var i: I32 = 0
+	for i < 32 {
+		let next = 0.5 * (guess + x / guess)
+		if next == guess { return next }
+		guess = next
+		i += 1
+	}
+	guess
+}
+
+// --- Color Presets (Standard Raylib Palette) ---
+
+pub fun LIGHTGRAY() -> Color {
+	Color{
+		r: 200
+		g: 200
+		b: 200
+		a: 255
+	}
+}
+
+pub fun GRAY() -> Color {
+	Color{
+		r: 130
+		g: 130
+		b: 130
+		a: 255
+	}
+}
+
+pub fun DARKGRAY() -> Color {
+	Color{
+		r: 80
+		g: 80
+		b: 80
+		a: 255
+	}
+}
+
+pub fun YELLOW() -> Color {
+	Color{
+		r: 253
+		g: 249
+		b: 0
+		a: 255
+	}
+}
+
+pub fun GOLD() -> Color {
+	Color{
+		r: 255
+		g: 203
+		b: 0
+		a: 255
+	}
+}
+
+pub fun ORANGE() -> Color {
+	Color{
+		r: 255
+		g: 161
+		b: 0
+		a: 255
+	}
+}
+
+pub fun PINK() -> Color {
+	Color{
+		r: 255
+		g: 109
+		b: 194
+		a: 255
+	}
+}
+
+pub fun RED() -> Color {
+	Color{
+		r: 230
+		g: 41
+		b: 55
+		a: 255
+	}
+}
+
+pub fun MAROON() -> Color {
+	Color{
+		r: 190
+		g: 33
+		b: 55
+		a: 255
+	}
+}
+
+pub fun GREEN() -> Color {
+	Color{
+		r: 0
+		g: 228
+		b: 48
+		a: 255
+	}
+}
+
+pub fun LIME() -> Color {
+	Color{
+		r: 0
+		g: 158
+		b: 47
+		a: 255
+	}
+}
+
+pub fun DARKGREEN() -> Color {
+	Color{
+		r: 0
+		g: 117
+		b: 44
+		a: 255
+	}
+}
+
+pub fun SKYBLUE() -> Color {
+	Color{
+		r: 102
+		g: 191
+		b: 255
+		a: 255
+	}
+}
+
+pub fun BLUE() -> Color {
+	Color{
+		r: 0
+		g: 121
+		b: 241
+		a: 255
+	}
+}
+
+pub fun DARKBLUE() -> Color {
+	Color{
+		r: 0
+		g: 82
+		b: 172
+		a: 255
+	}
+}
+
+pub fun PURPLE() -> Color {
+	Color{
+		r: 200
+		g: 122
+		b: 255
+		a: 255
+	}
+}
+
+pub fun VIOLET() -> Color {
+	Color{
+		r: 135
+		g: 60
+		b: 190
+		a: 255
+	}
+}
+
+pub fun DARKPURPLE() -> Color {
+	Color{
+		r: 112
+		g: 31
+		b: 126
+		a: 255
+	}
+}
+
+pub fun BEIGE() -> Color {
+	Color{
+		r: 211
+		g: 176
+		b: 131
+		a: 255
+	}
+}
+
+pub fun BROWN() -> Color {
+	Color{
+		r: 127
+		g: 106
+		b: 79
+		a: 255
+	}
+}
+
+pub fun DARKBROWN() -> Color {
+	Color{
+		r: 76
+		g: 63
+		b: 47
+		a: 255
+	}
+}
+
+pub fun WHITE() -> Color {
+	Color{
+		r: 255
+		g: 255
+		b: 255
+		a: 255
+	}
+}
+
+pub fun BLACK() -> Color {
+	Color{
+		r: 0
+		g: 0
+		b: 0
+		a: 255
+	}
+}
+
+pub fun BLANK() -> Color {
+	Color{
+		r: 0
+		g: 0
+		b: 0
+		a: 0
+	}
+}
+
+pub fun MAGENTA() -> Color {
+	Color{
+		r: 255
+		g: 0
+		b: 255
+		a: 255
+	}
+}
+
+pub fun RAYWHITE() -> Color {
+	Color{
+		r: 245
+		g: 245
+		b: 245
+		a: 255
+	}
+}
+
+// --- Color Constructors & Helpers ---
+
+/// Constructs a `Color` from 8-bit RGBA components.
+pub fun Rgba(r: U8, g: U8, b: U8, a: U8) -> Color {
+	Color{
+		r: r
+		g: g
+		b: b
+		a: a
+	}
+}
+
+/// Constructs an opaque `Color` (`a = 255`) from 8-bit RGB components.
+pub fun Rgb(r: U8, g: U8, b: U8) -> Color {
+	Color{
+		r: r
+		g: g
+		b: b
+		a: 255
+	}
+}
+
+/// Constructs a `Color` from a packed `0xRRGGBBAA` 32-bit unsigned integer.
+pub fun ColorFromHex(rgba: U32) -> Color {
+	Color{
+		r: (rgba >> 24 & 0xFF) as U8
+		g: (rgba >> 16 & 0xFF) as U8
+		b: (rgba >> 8 & 0xFF) as U8
+		a: (rgba & 0xFF) as U8
+	}
+}
+
+/// Returns a copy of `c` with its alpha channel replaced by `alpha`.
+pub fun ColorWithAlpha(c: Color, alpha: U8) -> Color {
+	Color{
+		r: c.r
+		g: c.g
+		b: c.b
+		a: alpha
+	}
+}
+
+/// Returns `true` if two colors have identical RGBA channels.
+pub fun ColorEquals(a: Color, b: Color) -> Bool {
+	a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a
+}
+
+// --- Vector2 Constructors & Math Helpers ---
+
+/// Constructs a `Vector2`.
+pub fun Vec2(x: F32, y: F32) -> Vector2 {
+	Vector2{ x: x; y: y }
+}
+
+/// Returns the zero `Vector2(0, 0)`.
+pub fun Vec2Zero() -> Vector2 {
+	Vector2{ x: 0.0; y: 0.0 }
+}
+
+/// Returns the unit-all `Vector2(1, 1)`.
+pub fun Vec2One() -> Vector2 {
+	Vector2{ x: 1.0; y: 1.0 }
+}
+
+/// Component-wise vector addition.
+pub fun Vec2Add(a: Vector2, b: Vector2) -> Vector2 {
+	Vector2{ x: a.x + b.x; y: a.y + b.y }
+}
+
+/// Component-wise vector subtraction (`a - b`).
+pub fun Vec2Sub(a: Vector2, b: Vector2) -> Vector2 {
+	Vector2{ x: a.x - b.x; y: a.y - b.y }
+}
+
+/// Scales a `Vector2` by a scalar `s`.
+pub fun Vec2Scale(v: Vector2, s: F32) -> Vector2 {
+	Vector2{ x: v.x * s; y: v.y * s }
+}
+
+/// Dot product of two `Vector2` values.
+pub fun Vec2Dot(a: Vector2, b: Vector2) -> F32 {
+	a.x * b.x + a.y * b.y
+}
+
+/// Squared Euclidean length of `v`.
+pub fun Vec2LengthSq(v: Vector2) -> F32 {
+	v.x * v.x + v.y * v.y
+}
+
+/// Euclidean length of `v`.
+pub fun Vec2Length(v: Vector2) -> F32 {
+	SqrtF64((v.x * v.x + v.y * v.y) as F64) as F32
+}
+
+/// Returns a unit-length vector in the direction of `v`, or `Vec2Zero()` if zero-length.
+pub fun Vec2Normalize(v: Vector2) -> Vector2 {
+	let len = Vec2Length(v)
+	if len == 0.0 { return Vec2Zero() }
+	Vector2{ x: v.x / len; y: v.y / len }
+}
+
+/// Linearly interpolates between `a` and `b` by factor `t`.
+pub fun Vec2Lerp(a: Vector2, b: Vector2, t: F32) -> Vector2 {
+	Vector2{ x: a.x + (b.x - a.x) * t; y: a.y + (b.y - a.y) * t }
+}
+
+/// Euclidean distance between `a` and `b`.
+pub fun Vec2Distance(a: Vector2, b: Vector2) -> F32 {
+	Vec2Length(Vec2Sub(a, b))
+}
+
+// --- Vector3 Constructors & Math Helpers ---
+
+/// Constructs a `Vector3`.
+pub fun Vec3(x: F32, y: F32, z: F32) -> Vector3 {
+	Vector3{ x: x; y: y; z: z }
+}
+
+/// Returns the zero `Vector3(0, 0, 0)`.
+pub fun Vec3Zero() -> Vector3 {
+	Vector3{ x: 0.0; y: 0.0; z: 0.0 }
+}
+
+/// Returns the unit-all `Vector3(1, 1, 1)`.
+pub fun Vec3One() -> Vector3 {
+	Vector3{ x: 1.0; y: 1.0; z: 1.0 }
+}
+
+/// Component-wise vector addition.
+pub fun Vec3Add(a: Vector3, b: Vector3) -> Vector3 {
+	Vector3{ x: a.x + b.x; y: a.y + b.y; z: a.z + b.z }
+}
+
+/// Component-wise vector subtraction (`a - b`).
+pub fun Vec3Sub(a: Vector3, b: Vector3) -> Vector3 {
+	Vector3{ x: a.x - b.x; y: a.y - b.y; z: a.z - b.z }
+}
+
+/// Scales a `Vector3` by a scalar `s`.
+pub fun Vec3Scale(v: Vector3, s: F32) -> Vector3 {
+	Vector3{ x: v.x * s; y: v.y * s; z: v.z * s }
+}
+
+/// Dot product of two `Vector3` values.
+pub fun Vec3Dot(a: Vector3, b: Vector3) -> F32 {
+	a.x * b.x + a.y * b.y + a.z * b.z
+}
+
+/// Cross product of two `Vector3` values.
+pub fun Vec3Cross(a: Vector3, b: Vector3) -> Vector3 {
+	Vector3{
+		x: a.y * b.z - a.z * b.y
+		y: a.z * b.x - a.x * b.z
+		z: a.x * b.y - a.y * b.x
+	}
+}
+
+/// Squared Euclidean length of `v`.
+pub fun Vec3LengthSq(v: Vector3) -> F32 {
+	v.x * v.x + v.y * v.y + v.z * v.z
+}
+
+/// Euclidean length of `v`.
+pub fun Vec3Length(v: Vector3) -> F32 {
+	SqrtF64((v.x * v.x + v.y * v.y + v.z * v.z) as F64) as F32
+}
+
+/// Returns a unit-length vector in the direction of `v`, or `Vec3Zero()` if zero-length.
+pub fun Vec3Normalize(v: Vector3) -> Vector3 {
+	let len = Vec3Length(v)
+	if len == 0.0 { return Vec3Zero() }
+	Vector3{ x: v.x / len; y: v.y / len; z: v.z / len }
+}
+
+/// Linearly interpolates between `a` and `b` by factor `t`.
+pub fun Vec3Lerp(a: Vector3, b: Vector3, t: F32) -> Vector3 {
+	Vector3{
+		x: a.x + (b.x - a.x) * t
+		y: a.y + (b.y - a.y) * t
+		z: a.z + (b.z - a.z) * t
+	}
+}
+
+// --- Vector4 / Rectangle / Camera / Matrix Constructors & Helpers ---
+
+/// Constructs a `Vector4`.
+pub fun Vec4(x: F32, y: F32, z: F32, w: F32) -> Vector4 {
+	Vector4{
+		x: x
+		y: y
+		z: z
+		w: w
+	}
+}
+
+/// Constructs a `Rectangle`.
+pub fun Rect(x: F32, y: F32, width: F32, height: F32) -> Rectangle {
+	Rectangle{
+		x: x
+		y: y
+		width: width
+		height: height
+	}
+}
+
+/// Returns `true` if `p` lies inside or on the boundary of `r`.
+pub fun RectContainsPoint(r: Rectangle, p: Vector2) -> Bool {
+	p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height
+}
+
+/// Returns `true` if two axis-aligned rectangles overlap.
+pub fun RectIntersects(a: Rectangle, b: Rectangle) -> Bool {
+	a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
+}
+
+/// Returns the center point of `r`.
+pub fun RectCenter(r: Rectangle) -> Vector2 {
+	Vector2{ x: r.x + r.width * 0.5; y: r.y + r.height * 0.5 }
+}
+
+/// Constructs a `Camera2D` with `rotation = 0.0` and `zoom = 1.0`.
+pub fun DefaultCamera2D(offset: Vector2, target: Vector2) -> Camera2D {
+	Camera2D{
+		offset: offset
+		target: target
+		rotation: 0.0
+		zoom: 1.0
+	}
+}
+
+/// Constructs a perspective `Camera3D` with Y-up `(0, 1, 0)`.
+pub fun DefaultCamera3D(position: Vector3, target: Vector3, fovy: F32) -> Camera3D {
+	Camera3D{
+		position: position
+		target: target
+		up: Vec3(0.0, 1.0, 0.0)
+		fovy: fovy
+		projection: CAMERA_PERSPECTIVE
+	}
+}
+
+/// Returns the 4x4 identity matrix.
+pub fun MatrixIdentity() -> Matrix {
+	Matrix{
+		m0: 1.0
+		m4: 0.0
+		m8: 0.0
+		m12: 0.0
+		m1: 0.0
+		m5: 1.0
+		m9: 0.0
+		m13: 0.0
+		m2: 0.0
+		m6: 0.0
+		m10: 1.0
+		m14: 0.0
+		m3: 0.0
+		m7: 0.0
+		m11: 0.0
+		m15: 1.0
+	}
+}
