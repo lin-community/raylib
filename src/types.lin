@@ -564,12 +564,12 @@ pub fun EmptyFont() -> Font {
 pub fun EmptySound() -> Sound {
 	Sound{
 		stream: AudioStream{
-		buffer: .None
-		processor: .None
-		sampleRate: 0
-		sampleSize: 0
-		channels: 0
-	}
+			buffer: .None
+			processor: .None
+			sampleRate: 0
+			sampleSize: 0
+			channels: 0
+		}
 		frameCount: 0
 	}
 }
@@ -578,12 +578,12 @@ pub fun EmptySound() -> Sound {
 pub fun EmptyMusic() -> Music {
 	Music{
 		stream: AudioStream{
-		buffer: .None
-		processor: .None
-		sampleRate: 0
-		sampleSize: 0
-		channels: 0
-	}
+			buffer: .None
+			processor: .None
+			sampleRate: 0
+			sampleSize: 0
+			channels: 0
+		}
 		frameCount: 0
 		looping: false
 		ctxType: 0
