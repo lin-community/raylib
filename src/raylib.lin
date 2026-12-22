@@ -1,6 +1,7 @@
 //! Idiomatic high-level Lin wrapper over dynamically loaded Raylib 5 C API bindings.
 
-import std.ffi
+import std.alloc
+import std.ffi as sffi
 
 /// High-level handle to the loaded Raylib 5 shared library with ergonomic Lin string marshalling.
 pub struct Raylib {
@@ -48,11 +49,13 @@ def Raylib {
 	/// Opens a Raylib window and returns a `Window` handle suitable for `defer win.Close()`.
 
 	pub fun OpenWindow(self, width: I32, height: I32, title: String) -> Window {
-		let ctitle = unsafe ffi.ToCString(title)
+		let ctitle = sffi.ToCString(title)
 		defer {
-			unsafe ffi.Free(ctitle as *ffi.CVoid)
+			if let .Some(p) = ctitle {
+				unsafe alloc.Free(p)
+			}
 		}
-		self.api.InitWindow(width, height, .Some(ctitle))
+		self.api.InitWindow(width, height, ctitle)
 		Window{ state: box WindowState{ api: self.api; closed: false } }
 	}
 
@@ -196,11 +199,13 @@ def Raylib {
 	}
 
 	pub fun DrawText(self, text: String, posX: I32, posY: I32, fontSize: I32, color: Color) {
-		let ctext = unsafe ffi.ToCString(text)
+		let ctext = sffi.ToCString(text)
 		defer {
-			unsafe ffi.Free(ctext as *ffi.CVoid)
+			if let .Some(p) = ctext {
+				unsafe alloc.Free(p)
+			}
 		}
-		self.api.DrawText(.Some(ctext), posX, posY, fontSize, color)
+		self.api.DrawText(ctext, posX, posY, fontSize, color)
 	}
 
 	pub fun DrawFPS(self, posX: I32, posY: I32) {
@@ -226,11 +231,13 @@ def Raylib {
 	// --- Textures & Fonts ---
 
 	pub fun LoadTexture(self, fileName: String) -> Texture2D {
-		let cname = unsafe ffi.ToCString(fileName)
+		let cname = sffi.ToCString(fileName)
 		defer {
-			unsafe ffi.Free(cname as *ffi.CVoid)
+			if let .Some(p) = cname {
+				unsafe alloc.Free(p)
+			}
 		}
-		self.api.LoadTexture(.Some(cname))
+		self.api.LoadTexture(cname)
 	}
 
 	pub fun UnloadTexture(self, texture: Texture2D) {
@@ -242,11 +249,13 @@ def Raylib {
 	}
 
 	pub fun LoadFont(self, fileName: String) -> Font {
-		let cname = unsafe ffi.ToCString(fileName)
+		let cname = sffi.ToCString(fileName)
 		defer {
-			unsafe ffi.Free(cname as *ffi.CVoid)
+			if let .Some(p) = cname {
+				unsafe alloc.Free(p)
+			}
 		}
-		self.api.LoadFont(.Some(cname))
+		self.api.LoadFont(cname)
 	}
 
 	pub fun UnloadFont(self, font: Font) {
@@ -254,11 +263,13 @@ def Raylib {
 	}
 
 	pub fun DrawTextEx(self, font: Font, text: String, position: Vector2, fontSize: F32, spacing: F32, tint: Color) {
-		let ctext = unsafe ffi.ToCString(text)
+		let ctext = sffi.ToCString(text)
 		defer {
-			unsafe ffi.Free(ctext as *ffi.CVoid)
+			if let .Some(p) = ctext {
+				unsafe alloc.Free(p)
+			}
 		}
-		self.api.DrawTextEx(font, .Some(ctext), position, fontSize, spacing, tint)
+		self.api.DrawTextEx(font, ctext, position, fontSize, spacing, tint)
 	}
 
 	// --- Audio ---
@@ -268,11 +279,13 @@ def Raylib {
 	}
 
 	pub fun LoadSound(self, fileName: String) -> Sound {
-		let cname = unsafe ffi.ToCString(fileName)
+		let cname = sffi.ToCString(fileName)
 		defer {
-			unsafe ffi.Free(cname as *ffi.CVoid)
+			if let .Some(p) = cname {
+				unsafe alloc.Free(p)
+			}
 		}
-		self.api.LoadSound(.Some(cname))
+		self.api.LoadSound(cname)
 	}
 
 	pub fun UnloadSound(self, sound: Sound) {
@@ -284,11 +297,13 @@ def Raylib {
 	}
 
 	pub fun LoadMusicStream(self, fileName: String) -> Music {
-		let cname = unsafe ffi.ToCString(fileName)
+		let cname = sffi.ToCString(fileName)
 		defer {
-			unsafe ffi.Free(cname as *ffi.CVoid)
+			if let .Some(p) = cname {
+				unsafe alloc.Free(p)
+			}
 		}
-		self.api.LoadMusicStream(.Some(cname))
+		self.api.LoadMusicStream(cname)
 	}
 
 	pub fun UnloadMusicStream(self, music: Music) {
