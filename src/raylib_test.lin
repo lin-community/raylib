@@ -1,6 +1,7 @@
 @file:When(BuildTarget.IS_TEST)
 
-import std.ffi
+import core.ffi
+import std.alloc
 import std.testing
 
 fun ApproxEq(a: F32, b: F32, eps: F32) -> Bool {
@@ -471,4 +472,124 @@ fun TestLoadLibraryFromEmptyPathUsesFreshHandle(t: ^testing.Test) {
 		.Ok(api) => t.Assert(api.LibraryPath().Len() > 0)
 		.Err(e) => t.Fail("LoadApi after LoadLibraryFrom failed: " + e.ToString())
 	}
+}
+
+@Test
+fun TestEmptyAndInteriorNulInputsRejectedBeforeFFI(t: ^testing.Test) {
+	match RequireCString("bad\0title", "window title") {
+		.Ok(_) => t.Fail("expected interior NUL title rejection")
+		.Err(err) => t.Equal(err.code, ERR_INVALID_ARGUMENT)
+	}
+	match RequireCString("valid title", "window title") {
+		.Ok(ptr) => unsafe alloc.Free(ptr)
+		.Err(_) => t.Fail("expected valid title to marshal")
+	}
+	match RequirePathCString("", "texture fileName") {
+		.Ok(_) => t.Fail("expected empty texture path rejection")
+		.Err(err) => t.Equal(err.code, ERR_INVALID_ARGUMENT)
+	}
+	match RequirePathCString("bad\0path.png", "texture fileName") {
+		.Ok(_) => t.Fail("expected NUL texture path rejection")
+		.Err(err) => t.Equal(err.code, ERR_INVALID_ARGUMENT)
+	}
+	match RequirePathCString("", "font fileName") {
+		.Ok(_) => t.Fail("expected empty font path rejection")
+		.Err(err) => t.Equal(err.code, ERR_INVALID_ARGUMENT)
+	}
+	match RequirePathCString("bad\0path.ttf", "font fileName") {
+		.Ok(_) => t.Fail("expected NUL font path rejection")
+		.Err(err) => t.Equal(err.code, ERR_INVALID_ARGUMENT)
+	}
+	match RequirePathCString("", "sound fileName") {
+		.Ok(_) => t.Fail("expected empty sound path rejection")
+		.Err(err) => t.Equal(err.code, ERR_INVALID_ARGUMENT)
+	}
+	match RequirePathCString("bad\0path.wav", "sound fileName") {
+		.Ok(_) => t.Fail("expected NUL sound path rejection")
+		.Err(err) => t.Equal(err.code, ERR_INVALID_ARGUMENT)
+	}
+	match RequirePathCString("", "music fileName") {
+		.Ok(_) => t.Fail("expected empty music path rejection")
+		.Err(err) => t.Equal(err.code, ERR_INVALID_ARGUMENT)
+	}
+	match RequirePathCString("bad\0path.ogg", "music fileName") {
+		.Ok(_) => t.Fail("expected NUL music path rejection")
+		.Err(err) => t.Equal(err.code, ERR_INVALID_ARGUMENT)
+	}
+	match RequirePathCString("assets/sound.wav", "sound fileName") {
+		.Ok(ptr) => unsafe alloc.Free(ptr)
+		.Err(_) => t.Fail("expected valid path to marshal")
+	}
+}
+
+@Test
+fun TestLoaderRejectsInteriorNulPath(t: ^testing.Test) {
+	match LoadApi("bad\0raylib.dylib") {
+		.Ok(_) => t.Fail("expected NUL path load failure")
+		.Err(err) => t.Equal(err.code, ERR_LIBRARY_NOT_FOUND)
+	}
+	match LoadLibraryFrom("bad\0raylib.dylib") {
+		.Ok(_) => t.Fail("expected NUL explicit load failure")
+		.Err(err) => t.Equal(err.code, ERR_LIBRARY_NOT_FOUND)
+	}
+}
+
+@Test
+fun TestLegacyStructLiteralsBackwardCompatible(t: ^testing.Test) {
+	let color = Color{
+		r: 1
+		g: 2
+		b: 3
+		a: 4
+	}
+	t.Equal(color.r, 1 as U8)
+	t.Equal(color.g, 2 as U8)
+	t.Equal(color.b, 3 as U8)
+	t.Equal(color.a, 4 as U8)
+
+	let texture = Texture2D{
+		id: 9
+		width: 16
+		height: 8
+		mipmaps: 1
+		format: 7
+	}
+	t.Assert(IsTextureValid(texture))
+
+	let font = Font{
+		baseSize: 10
+		glyphCount: 95
+		glyphPadding: 0
+		texture: texture
+		recs: .None
+		glyphs: .None
+	}
+	t.Assert(IsFontValid(font))
+
+	let stream = AudioStream{
+		buffer: .None
+		processor: .None
+		sampleRate: 44100
+		sampleSize: 16
+		channels: 2
+	}
+	let sound = Sound{ stream: stream; frameCount: 0 }
+	t.Assert(!IsSoundValid(sound))
+
+	let music = Music{
+		stream: stream
+		frameCount: 0
+		looping: false
+		ctxType: 0
+		ctxData: .None
+	}
+	t.Assert(!IsMusicValid(music))
+
+	let rect = Rectangle{
+		x: 1.0
+		y: 2.0
+		width: 3.0
+		height: 4.0
+	}
+	t.Assert(RectContainsPoint(rect, Vec2(2.0, 3.0)))
 }

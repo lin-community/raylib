@@ -1,6 +1,21 @@
 //! Idiomatic high-level Lin wrapper over dynamically loaded Raylib 5 C API bindings.
 
-import std.ffi
+import std.alloc
+import std.ffi as sffi
+
+fun RequireCString(text: String, field: String) -> *U8 ! LoadError {
+	match sffi.ToCString(text) {
+		.Some(p) => .Ok(p)
+		.None => .Err(LoadError.New(ERR_INVALID_ARGUMENT, field + " contains NUL byte"))
+	}
+}
+
+fun RequirePathCString(path: String, field: String) -> *U8 ! LoadError {
+	if path == "" {
+		return .Err(LoadError.New(ERR_INVALID_ARGUMENT, field + " cannot be empty"))
+	}
+	RequireCString(path, field)
+}
 
 /// Error code: invalid argument passed to a checked Raylib wrapper.
 pub const ERR_INVALID_ARGUMENT: I32 = -5
@@ -69,9 +84,9 @@ def Raylib {
 		if width <= 0 || height <= 0 {
 			return .Err(LoadError.New(ERR_INVALID_ARGUMENT, "window dimensions must be positive"))
 		}
-		let ctitle = unsafe ffi.ToCString(title)
+		let ctitle = try RequireCString(title, "window title")
 		defer {
-			unsafe ffi.Free(ctitle as *ffi.CVoid)
+			unsafe alloc.Free(ctitle)
 		}
 		self.api.InitWindow(width, height, .Some(ctitle))
 		if !self.api.IsWindowReady() {
@@ -234,9 +249,12 @@ def Raylib {
 	}
 
 	pub fun DrawText(self, text: String, posX: I32, posY: I32, fontSize: I32, color: Color) {
-		let ctext = unsafe ffi.ToCString(text)
+		let ctext = match sffi.ToCString(text) {
+			.Some(p) => p
+			.None => panic "raylib.Raylib.DrawText: text contains NUL byte"
+		}
 		defer {
-			unsafe ffi.Free(ctext as *ffi.CVoid)
+			unsafe alloc.Free(ctext)
 		}
 		self.api.DrawText(.Some(ctext), posX, posY, fontSize, color)
 	}
@@ -273,12 +291,9 @@ def Raylib {
 	/// Loads a texture from `fileName`, returning `ERR_RESOURCE_LOAD_FAILED` if Raylib yields an invalid texture.
 
 	pub fun TryLoadTexture(self, fileName: String) -> Texture2D ! LoadError {
-		if fileName == "" {
-			return .Err(LoadError.New(ERR_INVALID_ARGUMENT, "texture fileName cannot be empty"))
-		}
-		let cname = unsafe ffi.ToCString(fileName)
+		let cname = try RequirePathCString(fileName, "texture fileName")
 		defer {
-			unsafe ffi.Free(cname as *ffi.CVoid)
+			unsafe alloc.Free(cname)
 		}
 		let tex = self.api.LoadTexture(.Some(cname))
 		if !IsTextureValid(tex) {
@@ -305,12 +320,9 @@ def Raylib {
 	/// Loads a font from `fileName`, returning `ERR_RESOURCE_LOAD_FAILED` if Raylib yields an invalid font.
 
 	pub fun TryLoadFont(self, fileName: String) -> Font ! LoadError {
-		if fileName == "" {
-			return .Err(LoadError.New(ERR_INVALID_ARGUMENT, "font fileName cannot be empty"))
-		}
-		let cname = unsafe ffi.ToCString(fileName)
+		let cname = try RequirePathCString(fileName, "font fileName")
 		defer {
-			unsafe ffi.Free(cname as *ffi.CVoid)
+			unsafe alloc.Free(cname)
 		}
 		let font = self.api.LoadFont(.Some(cname))
 		if !IsFontValid(font) {
@@ -324,9 +336,12 @@ def Raylib {
 	}
 
 	pub fun DrawTextEx(self, font: Font, text: String, position: Vector2, fontSize: F32, spacing: F32, tint: Color) {
-		let ctext = unsafe ffi.ToCString(text)
+		let ctext = match sffi.ToCString(text) {
+			.Some(p) => p
+			.None => panic "raylib.Raylib.DrawTextEx: text contains NUL byte"
+		}
 		defer {
-			unsafe ffi.Free(ctext as *ffi.CVoid)
+			unsafe alloc.Free(ctext)
 		}
 		self.api.DrawTextEx(font, .Some(ctext), position, fontSize, spacing, tint)
 	}
@@ -347,12 +362,9 @@ def Raylib {
 	/// Loads a sound from `fileName`, returning `ERR_RESOURCE_LOAD_FAILED` if Raylib yields an invalid sound.
 
 	pub fun TryLoadSound(self, fileName: String) -> Sound ! LoadError {
-		if fileName == "" {
-			return .Err(LoadError.New(ERR_INVALID_ARGUMENT, "sound fileName cannot be empty"))
-		}
-		let cname = unsafe ffi.ToCString(fileName)
+		let cname = try RequirePathCString(fileName, "sound fileName")
 		defer {
-			unsafe ffi.Free(cname as *ffi.CVoid)
+			unsafe alloc.Free(cname)
 		}
 		let sound = self.api.LoadSound(.Some(cname))
 		if !IsSoundValid(sound) {
@@ -379,12 +391,9 @@ def Raylib {
 	/// Loads a music stream from `fileName`, returning `ERR_RESOURCE_LOAD_FAILED` if Raylib yields an invalid stream.
 
 	pub fun TryLoadMusicStream(self, fileName: String) -> Music ! LoadError {
-		if fileName == "" {
-			return .Err(LoadError.New(ERR_INVALID_ARGUMENT, "music fileName cannot be empty"))
-		}
-		let cname = unsafe ffi.ToCString(fileName)
+		let cname = try RequirePathCString(fileName, "music fileName")
 		defer {
-			unsafe ffi.Free(cname as *ffi.CVoid)
+			unsafe alloc.Free(cname)
 		}
 		let music = self.api.LoadMusicStream(.Some(cname))
 		if !IsMusicValid(music) {
