@@ -21,6 +21,47 @@ At runtime, `CandidateLibraryPaths` searches in order:
    - **macOS**: `libraylib.5.dylib`, `libraylib.dylib`, `/opt/homebrew/lib/libraylib.dylib`, `/usr/local/lib/libraylib.dylib`
    - **Linux**: `libraylib.so.550`, `libraylib.so.5`, `libraylib.so`, `/usr/lib/libraylib.so`, `/usr/local/lib/libraylib.so`
 
+## Windows x64 runtime
+
+The Lin package loads Raylib through `core.ffi` and `std.ffi`. It has no dependency on the separate
+`lin-community/glfw` package. The desktop build below compiles the native GLFW
+sources shipped with Raylib into `raylib.dll` through `rglfw.c`. No separate
+`glfw3.dll` is required.
+
+To build the optional runtime, use Windows PowerShell 5.1 or PowerShell 7 with
+`tar.exe` and x64 MinGW-w64 `gcc.exe` on PATH. From this repository, run
+
+```powershell
+.\scripts\build_shared.ps1
+$env:LIN_RAYLIB_LIB = (Resolve-Path .\.lin\native\win64\raylib.dll).Path
+lin test --no-cache -v .
+```
+
+Use `-OutDir <application-directory>` to copy the DLL and both upstream license
+files next to an executable. The binding also accepts a prebuilt Raylib 5 library.
+Only DLLs built with the [runtime script](scripts/build_shared.ps1) include this
+repository's Win32 fix. Changing the Lin package alone leaves other binaries intact.
+
+The first build downloads [Raylib 5.5](https://github.com/raysan5/raylib/tree/5.5)
+and checks the archive's SHA-256 before extraction. For an offline build, place the
+[source ZIP](https://codeload.github.com/raysan5/raylib/zip/refs/tags/5.5) at
+`.lin/native/raylib-src-5.5.zip`. Set `-CacheDir` to move the cache. Changes to the
+script, regression test or output files trigger a rebuild. Use `-Force` after a
+compiler upgrade.
+
+### Win32 focus changes
+
+When GLFW checks for missed modifier releases, the active HWND can belong to a
+different GLFW instance. A window property can then contain a pointer that is
+invalid for the polling instance. The build patches only the cached copy of
+`_glfwPollEventsWin32` to match the HWND against the current instance's window
+list. It skips unmatched handles and preserves normal Shift and Windows key releases.
+
+The [headless regression test](scripts/tests/win32_poll.c) compiles the actual
+`rglfw.c` with simulated Win32 inputs. It checks empty lists, missing focus,
+foreign and removed windows, and key handling on two local windows. A fresh
+build runs this test before linking the DLL. No desktop or input device is needed.
+
 ## Quick Start
 
 ```lin

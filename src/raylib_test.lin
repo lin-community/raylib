@@ -2,6 +2,7 @@
 
 import core.ffi
 import std.alloc
+import std.os
 import std.testing
 
 fun ApproxEq(a: F32, b: F32, eps: F32) -> Bool {
@@ -592,4 +593,20 @@ fun TestLegacyStructLiteralsBackwardCompatible(t: ^testing.Test) {
 		height: 4.0
 	}
 	t.Assert(RectContainsPoint(rect, Vec2(2.0, 3.0)))
+}
+
+@Test
+fun TestConfiguredRuntime(t: ^testing.Test) {
+	let path = os.LookupEnv("LIN_RAYLIB_LIB") ?? ""
+	if path == "" {
+		t.Skip("set LIN_RAYLIB_LIB to test a native build")
+		return
+	}
+	match Raylib.Load() {
+		.Ok(rl) => {
+			t.Equal(rl.LibraryPath(), path)
+			t.Assert(!rl.Api().IsWindowReady())
+		}
+		.Err(err) => t.Fail(err.ToString())
+	}
 }
