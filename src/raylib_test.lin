@@ -1,6 +1,7 @@
 @file:When(BuildTarget.IS_TEST)
 
 import std.ffi
+import std.os
 import std.testing
 
 fun ApproxEq(a: F32, b: F32, eps: F32) -> Bool {
@@ -210,28 +211,47 @@ fun TestLibraryPathResolution(t: ^testing.Test) {
 }
 
 @Test
-fun TestUnavailableLibraryErrorHandling(t: ^testing.Test) {
-	// Missing explicit library path must fail cleanly with ERR_LIBRARY_NOT_FOUND
+fun TestMissingOverrideFallback(t: ^testing.Test) {
+	// A missing first candidate still permits LIN_RAYLIB_LIB and platform defaults.
+	let available = IsAvailable()
+	let fallback = LoadedLibraryPath()
+	t.Equal(fallback != "", available)
 	match LoadApi("__nonexistent_raylib_5_library_test__.dll") {
-		.Ok(_) => t.Fail("expected LoadApi to fail for nonexistent path")
+		.Ok(api) => {
+			t.Assert(available)
+			t.Equal(api.LibraryPath(), fallback)
+		}
 		.Err(err) => {
+			t.Assert(!available)
 			t.Equal(err.code, ERR_LIBRARY_NOT_FOUND)
 			t.Assert(err.ToString().Contains("LIN_RAYLIB_LIB"))
 		}
 	}
 
 	match Raylib.LoadFrom("__nonexistent_raylib_5_library_test__.so") {
-		.Ok(_) => t.Fail("expected Raylib.LoadFrom to fail for nonexistent path")
+		.Ok(rl) => {
+			t.Assert(available)
+			t.Equal(rl.LibraryPath(), fallback)
+		}
 		.Err(err) => {
+			t.Assert(!available)
 			t.Equal(err.code, ERR_LIBRARY_NOT_FOUND)
 		}
 	}
+}
 
-	// IsAvailable() must never crash in headless/CI environments
-	let avail = IsAvailable()
-	if avail {
-		t.Assert(LoadedLibraryPath() != "")
-	} else {
-		t.Equal(LoadedLibraryPath(), "")
+@Test
+fun TestConfiguredRuntime(t: ^testing.Test) {
+	let path = os.LookupEnv("LIN_RAYLIB_LIB") ?? ""
+	if path == "" {
+		t.Skip("set LIN_RAYLIB_LIB to test a native build")
+		return
+	}
+	match Raylib.Load() {
+		.Ok(rl) => {
+			t.Equal(rl.LibraryPath(), path)
+			t.Assert(!rl.Api().IsWindowReady())
+		}
+		.Err(err) => t.Fail(err.ToString())
 	}
 }
