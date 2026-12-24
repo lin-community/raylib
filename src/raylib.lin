@@ -3,6 +3,27 @@
 import std.alloc
 import std.ffi as sffi
 
+fun RequireCString(text: String, field: String) -> *U8 ! LoadError {
+	match sffi.ToCString(text) {
+		.Some(p) => .Ok(p)
+		.None => .Err(LoadError.New(ERR_INVALID_ARGUMENT, field + " contains NUL byte"))
+	}
+}
+
+fun RequirePathCString(path: String, field: String) -> *U8 ! LoadError {
+	if path == "" {
+		return .Err(LoadError.New(ERR_INVALID_ARGUMENT, field + " cannot be empty"))
+	}
+	RequireCString(path, field)
+}
+
+/// Error code: invalid argument passed to a checked Raylib wrapper.
+pub const ERR_INVALID_ARGUMENT: I32 = -5
+/// Error code: Raylib failed to initialize a window or audio device.
+pub const ERR_INIT_FAILED: I32 = -3
+/// Error code: Raylib failed to load a texture, font, sound, or music resource.
+pub const ERR_RESOURCE_LOAD_FAILED: I32 = -4
+
 /// High-level handle to the loaded Raylib 5 shared library with ergonomic Lin string marshalling.
 pub struct Raylib {
 	api: ^Api
@@ -47,23 +68,52 @@ def Raylib {
 	}
 
 	/// Opens a Raylib window and returns a `Window` handle suitable for `defer win.Close()`.
-
+	///
+	/// If initialization fails, the returned handle is marked closed (`IsReady()` is false).
+	/// Prefer `TryOpenWindow` when the failure needs to be surfaced as an error.
 	pub fun OpenWindow(self, width: I32, height: I32, title: String) -> Window {
-		let ctitle = sffi.ToCString(title)
-		defer {
-			if let .Some(p) = ctitle {
-				unsafe alloc.Free(p)
-			}
+		match self.TryOpenWindow(width, height, title) {
+			.Ok(win) => win
+			.Err(_) => Window{ state: box WindowState{ api: self.api; closed: true } }
 		}
-		self.api.InitWindow(width, height, ctitle)
-		Window{ state: box WindowState{ api: self.api; closed: false } }
+	}
+
+	/// Opens a Raylib window, returning `ERR_INIT_FAILED` if `InitWindow` leaves the window unready.
+
+	pub fun TryOpenWindow(self, width: I32, height: I32, title: String) -> Window ! LoadError {
+		if width <= 0 || height <= 0 {
+			return .Err(LoadError.New(ERR_INVALID_ARGUMENT, "window dimensions must be positive"))
+		}
+		let ctitle = try RequireCString(title, "window title")
+		defer {
+			unsafe alloc.Free(ctitle)
+		}
+		self.api.InitWindow(width, height, .Some(ctitle))
+		if !self.api.IsWindowReady() {
+			return .Err(LoadError.New(ERR_INIT_FAILED, "InitWindow failed (window is not ready)"))
+		}
+		.Ok(Window{ state: box WindowState{ api: self.api; closed: false } })
 	}
 
 	/// Initializes the Raylib audio device and returns an `Audio` handle suitable for `defer audio.Close()`.
-
+	///
+	/// If initialization fails, the returned handle is marked closed (`IsReady()` is false).
+	/// Prefer `TryOpenAudio` when the failure needs to be surfaced as an error.
 	pub fun OpenAudio(self) -> Audio {
+		match self.TryOpenAudio() {
+			.Ok(audio) => audio
+			.Err(_) => Audio{ state: box AudioState{ api: self.api; closed: true } }
+		}
+	}
+
+	/// Initializes the Raylib audio device, returning `ERR_INIT_FAILED` if it is not ready.
+
+	pub fun TryOpenAudio(self) -> Audio ! LoadError {
 		self.api.InitAudioDevice()
-		Audio{ state: box AudioState{ api: self.api; closed: false } }
+		if !self.api.IsAudioDeviceReady() {
+			return .Err(LoadError.New(ERR_INIT_FAILED, "InitAudioDevice failed (audio device is not ready)"))
+		}
+		.Ok(Audio{ state: box AudioState{ api: self.api; closed: false } })
 	}
 
 	// --- Timing & Screen ---
@@ -199,13 +249,14 @@ def Raylib {
 	}
 
 	pub fun DrawText(self, text: String, posX: I32, posY: I32, fontSize: I32, color: Color) {
-		let ctext = sffi.ToCString(text)
-		defer {
-			if let .Some(p) = ctext {
-				unsafe alloc.Free(p)
-			}
+		let ctext = match sffi.ToCString(text) {
+			.Some(p) => p
+			.None => panic "raylib.Raylib.DrawText: text contains NUL byte"
 		}
-		self.api.DrawText(ctext, posX, posY, fontSize, color)
+		defer {
+			unsafe alloc.Free(ctext)
+		}
+		self.api.DrawText(.Some(ctext), posX, posY, fontSize, color)
 	}
 
 	pub fun DrawFPS(self, posX: I32, posY: I32) {
@@ -231,13 +282,24 @@ def Raylib {
 	// --- Textures & Fonts ---
 
 	pub fun LoadTexture(self, fileName: String) -> Texture2D {
-		let cname = sffi.ToCString(fileName)
-		defer {
-			if let .Some(p) = cname {
-				unsafe alloc.Free(p)
-			}
+		match self.TryLoadTexture(fileName) {
+			.Ok(tex) => tex
+			.Err(_) => EmptyTexture()
 		}
-		self.api.LoadTexture(cname)
+	}
+
+	/// Loads a texture from `fileName`, returning `ERR_RESOURCE_LOAD_FAILED` if Raylib yields an invalid texture.
+
+	pub fun TryLoadTexture(self, fileName: String) -> Texture2D ! LoadError {
+		let cname = try RequirePathCString(fileName, "texture fileName")
+		defer {
+			unsafe alloc.Free(cname)
+		}
+		let tex = self.api.LoadTexture(.Some(cname))
+		if !IsTextureValid(tex) {
+			return .Err(LoadError.New(ERR_RESOURCE_LOAD_FAILED, "failed to load texture: " + fileName))
+		}
+		.Ok(tex)
 	}
 
 	pub fun UnloadTexture(self, texture: Texture2D) {
@@ -249,13 +311,24 @@ def Raylib {
 	}
 
 	pub fun LoadFont(self, fileName: String) -> Font {
-		let cname = sffi.ToCString(fileName)
-		defer {
-			if let .Some(p) = cname {
-				unsafe alloc.Free(p)
-			}
+		match self.TryLoadFont(fileName) {
+			.Ok(font) => font
+			.Err(_) => EmptyFont()
 		}
-		self.api.LoadFont(cname)
+	}
+
+	/// Loads a font from `fileName`, returning `ERR_RESOURCE_LOAD_FAILED` if Raylib yields an invalid font.
+
+	pub fun TryLoadFont(self, fileName: String) -> Font ! LoadError {
+		let cname = try RequirePathCString(fileName, "font fileName")
+		defer {
+			unsafe alloc.Free(cname)
+		}
+		let font = self.api.LoadFont(.Some(cname))
+		if !IsFontValid(font) {
+			return .Err(LoadError.New(ERR_RESOURCE_LOAD_FAILED, "failed to load font: " + fileName))
+		}
+		.Ok(font)
 	}
 
 	pub fun UnloadFont(self, font: Font) {
@@ -263,13 +336,14 @@ def Raylib {
 	}
 
 	pub fun DrawTextEx(self, font: Font, text: String, position: Vector2, fontSize: F32, spacing: F32, tint: Color) {
-		let ctext = sffi.ToCString(text)
-		defer {
-			if let .Some(p) = ctext {
-				unsafe alloc.Free(p)
-			}
+		let ctext = match sffi.ToCString(text) {
+			.Some(p) => p
+			.None => panic "raylib.Raylib.DrawTextEx: text contains NUL byte"
 		}
-		self.api.DrawTextEx(font, ctext, position, fontSize, spacing, tint)
+		defer {
+			unsafe alloc.Free(ctext)
+		}
+		self.api.DrawTextEx(font, .Some(ctext), position, fontSize, spacing, tint)
 	}
 
 	// --- Audio ---
@@ -279,13 +353,24 @@ def Raylib {
 	}
 
 	pub fun LoadSound(self, fileName: String) -> Sound {
-		let cname = sffi.ToCString(fileName)
-		defer {
-			if let .Some(p) = cname {
-				unsafe alloc.Free(p)
-			}
+		match self.TryLoadSound(fileName) {
+			.Ok(sound) => sound
+			.Err(_) => EmptySound()
 		}
-		self.api.LoadSound(cname)
+	}
+
+	/// Loads a sound from `fileName`, returning `ERR_RESOURCE_LOAD_FAILED` if Raylib yields an invalid sound.
+
+	pub fun TryLoadSound(self, fileName: String) -> Sound ! LoadError {
+		let cname = try RequirePathCString(fileName, "sound fileName")
+		defer {
+			unsafe alloc.Free(cname)
+		}
+		let sound = self.api.LoadSound(.Some(cname))
+		if !IsSoundValid(sound) {
+			return .Err(LoadError.New(ERR_RESOURCE_LOAD_FAILED, "failed to load sound: " + fileName))
+		}
+		.Ok(sound)
 	}
 
 	pub fun UnloadSound(self, sound: Sound) {
@@ -297,13 +382,24 @@ def Raylib {
 	}
 
 	pub fun LoadMusicStream(self, fileName: String) -> Music {
-		let cname = sffi.ToCString(fileName)
-		defer {
-			if let .Some(p) = cname {
-				unsafe alloc.Free(p)
-			}
+		match self.TryLoadMusicStream(fileName) {
+			.Ok(music) => music
+			.Err(_) => EmptyMusic()
 		}
-		self.api.LoadMusicStream(cname)
+	}
+
+	/// Loads a music stream from `fileName`, returning `ERR_RESOURCE_LOAD_FAILED` if Raylib yields an invalid stream.
+
+	pub fun TryLoadMusicStream(self, fileName: String) -> Music ! LoadError {
+		let cname = try RequirePathCString(fileName, "music fileName")
+		defer {
+			unsafe alloc.Free(cname)
+		}
+		let music = self.api.LoadMusicStream(.Some(cname))
+		if !IsMusicValid(music) {
+			return .Err(LoadError.New(ERR_RESOURCE_LOAD_FAILED, "failed to load music stream: " + fileName))
+		}
+		.Ok(music)
 	}
 
 	pub fun UnloadMusicStream(self, music: Music) {
@@ -333,7 +429,13 @@ def Window {
 	/// Loads the default Raylib shared library and opens a window.
 	pub fun Open(width: I32, height: I32, title: String) -> Window ! LoadError {
 		let rl = try Raylib.Load()
-		.Ok(rl.OpenWindow(width, height, title))
+		rl.TryOpenWindow(width, height, title)
+	}
+
+	/// Opens a window on an already-loaded `Raylib` handle, surfacing initialization failures.
+
+	pub fun OpenWith(rl: Raylib, width: I32, height: I32, title: String) -> Window ! LoadError {
+		rl.TryOpenWindow(width, height, title)
 	}
 
 	/// Closes the window (idempotent).
@@ -448,7 +550,13 @@ def Audio {
 	/// Loads the default Raylib shared library and initializes the audio device.
 	pub fun Open() -> Audio ! LoadError {
 		let rl = try Raylib.Load()
-		.Ok(rl.OpenAudio())
+		rl.TryOpenAudio()
+	}
+
+	/// Opens an audio device on an already-loaded `Raylib` handle, surfacing initialization failures.
+
+	pub fun OpenWith(rl: Raylib) -> Audio ! LoadError {
+		rl.TryOpenAudio()
 	}
 
 	/// Closes the audio device (idempotent).
