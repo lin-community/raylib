@@ -4,10 +4,11 @@ Raylib 5 dynamic FFI bindings and idiomatic 2D/3D graphics, input, and audio wra
 
 ## Features
 
-- **Zero compile-time C toolchain dependency**: loads the Raylib 5 shared library at runtime via `std.ffi` (`LoadLibraryA` on Windows, `dlopen` on Linux/macOS).
+- **Zero compile-time C toolchain dependency**: loads the Raylib 5 shared library at runtime via `core.ffi` C ABI bindings and `std.ffi`/`std.alloc` C-string helpers (`LoadLibraryA` on Windows, `dlopen` on Linux/macOS).
 - **Exact C ABI layout**: `@ReprC` definitions for `Vector2`, `Vector3`, `Vector4`/`Quaternion`, `Matrix`, `Color`, `Rectangle`, `Image`, `Texture`/`Texture2D`/`TextureCubemap`, `RenderTexture`/`RenderTexture2D`, `GlyphInfo`, `Font`, `Camera2D`, `Camera3D`/`Camera`, `Wave`, `AudioStream`, `Sound`, and `Music`.
 - **Ergonomic Lin API**: `Raylib`, `Window` (`defer win.Close()`), `Audio` (`defer audio.Close()`), `win.DrawFrame(...)`, automatic C-string marshalling, standard Raylib color presets (`WHITE()`, `BLACK()`, `RED()`, `RAYWHITE()`, etc.), and vector/rectangle/camera/matrix math helpers.
 - **Headless-safe**: `IsAvailable()` and structured `LoadError` (`ERR_LIBRARY_NOT_FOUND` / `ERR_SYMBOL_NOT_FOUND`) allow graceful detection in CI and headless environments.
+- **Checked Initialization & Resource Loading**: `TryOpenWindow` / `TryOpenAudio` (and `Window.OpenWith` / `Audio.OpenWith`) return `ERR_INIT_FAILED` when `IsWindowReady` / `IsAudioDeviceReady` fails; `TryLoadTexture` / `TryLoadFont` / `TryLoadSound` / `TryLoadMusicStream` return `ERR_RESOURCE_LOAD_FAILED` on empty/invalid resources, with `Is*Valid` and `Empty*` helpers.
 
 ## Library Resolution
 
@@ -22,7 +23,7 @@ At runtime, `CandidateLibraryPaths` searches in order:
 
 ## Windows x64 runtime
 
-The Lin package loads Raylib through `std.ffi`. It has no dependency on the separate
+The Lin package loads Raylib through `core.ffi` and `std.ffi`. It has no dependency on the separate
 `lin-community/glfw` package. The desktop build below compiles the native GLFW
 sources shipped with Raylib into `raylib.dll` through `rglfw.c`. No separate
 `glfw3.dll` is required.
@@ -108,6 +109,7 @@ bindgen --mode dynamic \
 lin fmt --check .
 lin check --deny-warnings .
 lin test --no-cache -v .
+lin test --no-cache --race .
 ```
 
 ## License
