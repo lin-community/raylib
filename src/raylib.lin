@@ -1,6 +1,6 @@
 //! Idiomatic high-level Lin wrapper over dynamically loaded Raylib 5 C API bindings.
 
-import std.alloc
+import core.alloc
 import std.ffi as sffi
 
 fun RequireCString(text: String, field: String) -> *U8 ! LoadError {
@@ -448,7 +448,9 @@ def Window {
 	/// Closes the window (idempotent).
 
 	pub fun Close(self) {
-		if self.state.closed { return }
+		if self.state.closed {
+			return
+		}
 		self.state.closed = true
 		self.state.api.CloseWindow()
 	}
@@ -462,14 +464,18 @@ def Window {
 	/// Returns `true` if the window close button or `KEY_ESCAPE` was pressed.
 
 	pub fun ShouldClose(self) -> Bool {
-		if self.state.closed { return true }
+		if self.state.closed {
+			return true
+		}
 		self.state.api.WindowShouldClose()
 	}
 
 	/// Returns `true` if the window has been initialized successfully.
 
 	pub fun IsReady(self) -> Bool {
-		if self.state.closed { return false }
+		if self.state.closed {
+			return false
+		}
 		self.state.api.IsWindowReady()
 	}
 
@@ -569,7 +575,9 @@ def Audio {
 	/// Closes the audio device (idempotent).
 
 	pub fun Close(self) {
-		if self.state.closed { return }
+		if self.state.closed {
+			return
+		}
 		self.state.closed = true
 		self.state.api.CloseAudioDevice()
 	}
@@ -583,7 +591,9 @@ def Audio {
 	/// Returns `true` if the audio device has been initialized successfully.
 
 	pub fun IsReady(self) -> Bool {
-		if self.state.closed { return false }
+		if self.state.closed {
+			return false
+		}
 		self.state.api.IsAudioDeviceReady()
 	}
 

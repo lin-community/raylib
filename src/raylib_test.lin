@@ -1,7 +1,7 @@
 @file:When(BuildTarget.IS_TEST)
 
 import core.ffi
-import std.alloc
+import core.alloc
 import std.os
 import std.testing
 
@@ -357,7 +357,9 @@ fun TestMissingExplicitPathPreservesPriorState(t: ^testing.Test) {
 
 @Test
 fun TestMissingSymbolExplicitPathPreservesPriorState(t: ^testing.Test) {
-	if !IsAvailable() { return }
+	if !IsAvailable() {
+		return
+	}
 	let beforePath = LoadedLibraryPath()
 	let beforeHandle = match LoadApi("") {
 		.Ok(api) => api.Handle() as USize
@@ -457,7 +459,9 @@ fun TestConcurrentDefaultLoader(t: ^testing.Test) {
 
 @Test
 fun TestLoadLibraryFromEmptyPathUsesFreshHandle(t: ^testing.Test) {
-	if !IsAvailable() { return }
+	if !IsAvailable() {
+		return
+	}
 	let before = LoadedLibraryPath()
 	match LoadLibraryFrom("") {
 		.Ok(_) => {}
