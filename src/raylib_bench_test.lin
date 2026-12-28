@@ -1,0 +1,40 @@
+@file:When(BuildTarget.IS_TEST)
+
+import std.testing
+
+@Bench
+fun BenchCandidateLibraryPaths(b: ^testing.Bench) {
+	b.Iter { =>
+		let paths = CandidateLibraryPaths("")
+		b.Keep(paths.Len())
+	}
+}
+
+@Bench
+fun BenchColorAndAlphaOps(b: ^testing.Bench) {
+	let hexes: List[U32] = [0xFF5733FFu32, 0x33A1FDFFu32, 0x22C55EFFu32, 0x1E293BFFu32]
+	let state: List[I64] = [0]
+	b.Iter { =>
+		let i = state[0] & 3
+		state[0] = state[0] + 1
+		let c = ColorFromHex(hexes[i])
+		let c2 = ColorWithAlpha(c, 128u8)
+		let eq = if ColorEquals(c, c2) { 1 } else { 0 }
+		b.Keep(eq + c2.r as I64 + c2.a as I64)
+	}
+}
+
+@Bench
+fun BenchVec2Math1k(b: ^testing.Bench) {
+	b.Iter { =>
+		var v = Vec2Zero()
+		let step = Vec2(1.25f32, -0.5f32)
+		var i: I64 = 0
+		for i < 1000 {
+			v = Vec2Add(v, step)
+			i += 1
+		}
+		let out = Vec2Sub(v, Vec2One())
+		b.Keep(out.x as F64 + out.y as F64)
+	}
+}
