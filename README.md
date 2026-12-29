@@ -1,11 +1,27 @@
 # raylib
 
-Raylib 5 dynamic FFI bindings and idiomatic 2D/3D graphics, input, and audio wrapper for [Lin](https://github.com/linlang-dev/lin).
+English | [简体中文](README.zh-CN.md)
+
+Raylib 5.5 dynamic FFI bindings and idiomatic 2D/3D graphics, input, and audio wrapper for [Lin](https://github.com/linlang-dev/lin) (`>= 0.22.0`).
+
+## Requirements
+
+- **Lin**: `>= 0.22.0`
+- **Dependency**: `"lin-community/dynload" = ">=0.1.5"`
+
+## Installation
+
+```toml
+[dependencies]
+"lin-community/raylib" = "0.1.3"
+```
 
 ## Features
 
 - **Zero compile-time C toolchain dependency**: loads the Raylib 5 shared library at runtime via `core.ffi` C ABI bindings and `std.ffi`/`std.alloc` C-string helpers (`LoadLibraryA` on Windows, `dlopen` on Linux/macOS).
 - **Exact C ABI layout**: `@ReprC` definitions for `Vector2`, `Vector3`, `Vector4`/`Quaternion`, `Matrix`, `Color`, `Rectangle`, `Image`, `Texture`/`Texture2D`/`TextureCubemap`, `RenderTexture`/`RenderTexture2D`, `GlyphInfo`, `Font`, `Camera2D`, `Camera3D`/`Camera`, `Wave`, `AudioStream`, `Sound`, and `Music`.
+- **273 Dynamic Raylib 5.5 Symbols & RAII Wrappers (`src/bindings.lin`, `src/api_ext.lin`, `src/wrappers.lin`)**: covers 2D/3D drawing, textures, render textures, shaders, fonts, audio, models, cameras, and input, with RAII wrappers (`ManagedTexture`, `ManagedRenderTexture`, `ManagedShader`, `ManagedFont`, `ManagedSound`, `ManagedMusic`, `ManagedModel`, `ManagedCamera2D`, `ManagedCamera3D`).
+- **ARM64 AAPCS64 Marshalling**: includes safe C ABI marshalling helpers (`src/raylib_abi.lin`) verified with C-side value assertions on `aarch64-macos`.
 - **Ergonomic Lin API**: `Raylib`, `Window` (`defer win.Close()`), `Audio` (`defer audio.Close()`), `win.DrawFrame(...)`, automatic C-string marshalling, standard Raylib color presets (`WHITE()`, `BLACK()`, `RED()`, `RAYWHITE()`, etc.), and vector/rectangle/camera/matrix math helpers.
 - **Headless-safe**: `IsAvailable()` and structured `LoadError` (`ERR_LIBRARY_NOT_FOUND` / `ERR_SYMBOL_NOT_FOUND`) allow graceful detection in CI and headless environments.
 - **Checked Initialization & Resource Loading**: `TryOpenWindow` / `TryOpenAudio` (and `Window.OpenWith` / `Audio.OpenWith`) return `ERR_INIT_FAILED` when `IsWindowReady` / `IsAudioDeviceReady` fails; `TryLoadTexture` / `TryLoadFont` / `TryLoadSound` / `TryLoadMusicStream` return `ERR_RESOURCE_LOAD_FAILED` on empty/invalid resources, with `Is*Valid` and `Empty*` helpers.
@@ -111,6 +127,16 @@ lin check --deny-warnings .
 lin test --no-cache -v .
 lin test --no-cache --race .
 ```
+
+## Benchmarks
+
+Recorded reference medians (`aarch64-macos`):
+
+| Benchmark | Median |
+| :--- | :---: |
+| `BenchCandidateLibraryPaths` | `740.2 ns` |
+| `BenchColorAndAlphaOps` | `12.0 ns` |
+| `BenchVec2Math1k` | `4.9 us` |
 
 ## License
 
