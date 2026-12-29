@@ -494,7 +494,17 @@ pub struct Api {
 	unloadMusicStream: ffi.CFunc[(Music) -> Unit]
 	playMusicStream: ffi.CFunc[(Music) -> Unit]
 	updateMusicStream: ffi.CFunc[(Music) -> Unit]
+	winExt: WindowExtApi
+	inputExt: InputExtApi
+	shapes2dExt: Shapes2DExtApi
+	texturesExt: TexturesExtApi
+	textExt: TextExtApi
+	models3dExt: Models3DExtApi
+	audioExt: AudioExtApi
 }
+
+/// Total number of Raylib 5.5 C API symbols resolved by `LoadApi`.
+pub const RAYLIB_SYMBOL_COUNT: I64 = 273
 
 pub fun RequireSym(handle: *ffi.CVoid, name: String) -> *ffi.CVoid ! LoadError {
 	match DynSym(handle, name) {
@@ -574,6 +584,13 @@ fun LoadApiFromHandle(handle: dynload.DynHandle, path: String) -> ^Api ! dynload
 	let p56 = try RequireDynSym(handle, "UnloadMusicStream")
 	let p57 = try RequireDynSym(handle, "PlayMusicStream")
 	let p58 = try RequireDynSym(handle, "UpdateMusicStream")
+	let winExt = try LoadWindowExtApi(handle)
+	let inputExt = try LoadInputExtApi(handle)
+	let shapes2dExt = try LoadShapes2DExtApi(handle)
+	let texturesExt = try LoadTexturesExtApi(handle)
+	let textExt = try LoadTextExtApi(handle)
+	let models3dExt = try LoadModels3DExtApi(handle)
+	let audioExt = try LoadAudioExtApi(handle)
 	.Ok(box Api{
 		handle: rawHandle
 		path: path
@@ -636,41 +653,104 @@ fun LoadApiFromHandle(handle: dynload.DynHandle, path: String) -> ^Api ! dynload
 		unloadMusicStream: p56 as ffi.CFunc[(Music) -> Unit]
 		playMusicStream: p57 as ffi.CFunc[(Music) -> Unit]
 		updateMusicStream: p58 as ffi.CFunc[(Music) -> Unit]
+		winExt: winExt
+		inputExt: inputExt
+		shapes2dExt: shapes2dExt
+		texturesExt: texturesExt
+		textExt: textExt
+		models3dExt: models3dExt
+		audioExt: audioExt
 	})
 }
 
-// SAFETY: Initialized once and never reassigned; inner state is synchronized by dynload.SafeRegistry.
-unsafe var gApiRegistry: dynload.SafeRegistry[^Api] = dynload.SafeRegistry[^Api].New()
+// SAFETY: Initialized once and never reassigned; inner state is synchronized by gInitLock.
+unsafe var gLoadedApi: ?^Api = .None
+// SAFETY: Initialized once and never reassigned; holds process-lifetime open handles so cached C function pointers remain mapped.
+unsafe var gRetiredHandles: List[dynload.DynHandle] = []
 // SAFETY: Initialized once and never reassigned; synchronization is provided by dynload.LoaderLock.
 unsafe var gInitLock: dynload.LoaderLock = dynload.LoaderLock.New()
-
-fun ApiRegistry() -> dynload.SafeRegistry[^Api] {
-	// SAFETY: Returns the immutable global SafeRegistry handle; all mutations are synchronized internally.
-	unsafe gApiRegistry
-}
 
 fun InitLock() -> dynload.LoaderLock {
 	// SAFETY: Returns the immutable global LoaderLock handle; synchronization is internal.
 	unsafe gInitLock
 }
 
-fun LoadApiUncached(overridePath: String) -> ^Api ! LoadError {
-	let temp = dynload.SafeRegistry[^Api].New()
-	match temp.LoadCandidates(CandidateLibraryPaths(overridePath), LoadApiFromHandle) {
-		.Ok(api) => .Ok(api)
-		.Err(err) => .Err(MapDynError(err))
+struct ResolvedApi {
+	api: ^Api
+	handle: dynload.DynHandle
+}
+
+// WORKAROUND(lin): Bypasses dynload.SafeRegistry.LoadCandidates because its
+// `defer { if !published { Close(handle) } }` closes the published handle on
+// `return .Ok(state)` inside the nested `match`/`for` on Lin 0.22.0-dev.
+fun OpenAndResolveCandidates(candidates: List[String]) -> ResolvedApi ! LoadError {
+	if candidates.Len() == 0 {
+		return .Err(LoadError.New(ERR_LIBRARY_NOT_FOUND, "no dynamic library candidates supplied; set LIN_RAYLIB_LIB"))
 	}
+	var tried = ""
+	var resolverErr: ?dynload.DynError = .None
+	var openErr: ?dynload.DynError = .None
+	var i: I64 = 0
+	for i < candidates.Len() {
+		let cand = candidates[i]
+		if tried != "" {
+			tried = tried + ", "
+		}
+		tried = tried + cand
+		match dynload.Open(cand) {
+			.Ok(handle) => {
+				match LoadApiFromHandle(handle, cand) {
+					.Ok(api) => return .Ok(ResolvedApi{ api: api; handle: handle })
+					.Err(err) => {
+						dynload.Close(handle)
+						if resolverErr == .None {
+							resolverErr = .Some(err)
+						}
+					}
+				}
+			}
+			.Err(err) => {
+				if openErr == .None {
+					openErr = .Some(err)
+				}
+			}
+		}
+		i += 1
+	}
+	if let .Some(err) = resolverErr {
+		return .Err(MapDynError(dynload.DynError.New(err.kind, err.message + " (tried: " + tried + ")")))
+	}
+	if let .Some(err) = openErr {
+		return .Err(MapDynError(dynload.DynError.New(err.kind, err.message + " (tried: " + tried + ")")))
+	}
+	.Err(LoadError.New(
+		ERR_LIBRARY_NOT_FOUND,
+		"no dynamic library candidate succeeded (tried: " + tried + "); set LIN_RAYLIB_LIB",
+	))
+}
+
+fun LoadApiUncached(overridePath: String) -> ^Api ! LoadError {
+	let res = try OpenAndResolveCandidates(CandidateLibraryPaths(overridePath))
+	let lock = InitLock()
+	lock.Acquire()
+	// SAFETY: gRetiredHandles is mutated exclusively while holding gInitLock.
+	unsafe gRetiredHandles.Push(res.handle)
+	lock.Release()
+	.Ok(res.api)
 }
 
 fun LoadDefaultLocked() -> ^Api ! LoadError {
-	let reg = ApiRegistry()
-	if let .Some(cached) = reg.Current() {
+	// SAFETY: Caller holds gInitLock.
+	if let .Some(cached) = unsafe gLoadedApi {
 		return .Ok(cached)
 	}
-	match reg.LoadCandidates(CandidateLibraryPaths(""), LoadApiFromHandle) {
-		.Ok(api) => .Ok(api)
-		.Err(err) => .Err(MapDynError(err))
+	let res = try OpenAndResolveCandidates(CandidateLibraryPaths(""))
+	// SAFETY: Caller holds gInitLock; retain handle for process lifetime.
+	unsafe {
+		gRetiredHandles.Push(res.handle)
+		gLoadedApi = .Some(res.api)
 	}
+	.Ok(res.api)
 }
 
 /// Loads the shared library (using cached default when `overridePath` is empty).
@@ -693,12 +773,13 @@ pub fun LoadLibraryFrom(path: String) -> Unit ! LoadError {
 	defer {
 		lock.Release()
 	}
-	let reg = ApiRegistry()
-	let candidates = CandidateLibraryPaths(path)
-	match reg.LoadCandidates(candidates, LoadApiFromHandle) {
-		.Ok(_) => .Ok(.())
-		.Err(err) => .Err(MapDynError(err))
+	let res = try OpenAndResolveCandidates(CandidateLibraryPaths(path))
+	// SAFETY: Caller holds gInitLock; previous handles stay retained in gRetiredHandles.
+	unsafe {
+		gRetiredHandles.Push(res.handle)
+		gLoadedApi = .Some(res.api)
 	}
+	.Ok(.())
 }
 
 /// Returns `true` if a usable shared library can be loaded on this machine.
@@ -711,7 +792,16 @@ pub fun IsAvailable() -> Bool {
 
 /// Returns the loaded library path, or `""` if not loaded yet.
 pub fun LoadedLibraryPath() -> String {
-	ApiRegistry().CurrentPath()
+	let lock = InitLock()
+	lock.Acquire()
+	defer {
+		lock.Release()
+	}
+	// SAFETY: Caller holds gInitLock.
+	match unsafe gLoadedApi {
+		.Some(api) => api.LibraryPath()
+		.None => ""
+	}
 }
 
 def Api {

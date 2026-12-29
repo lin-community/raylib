@@ -1,0 +1,357 @@
+//! Extended Raylib 5.5 C ABI `@ReprC` structs, enums, and constants.
+
+import core.ffi
+
+// --- Pixel Formats ---
+
+pub type PixelFormat = I32
+pub const PIXELFORMAT_UNCOMPRESSED_GRAYSCALE: I32 = 1
+pub const PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA: I32 = 2
+pub const PIXELFORMAT_UNCOMPRESSED_R5G6B5: I32 = 3
+pub const PIXELFORMAT_UNCOMPRESSED_R8G8B8: I32 = 4
+pub const PIXELFORMAT_UNCOMPRESSED_R5G5B5A1: I32 = 5
+pub const PIXELFORMAT_UNCOMPRESSED_R4G4B4A4: I32 = 6
+pub const PIXELFORMAT_UNCOMPRESSED_R8G8B8A8: I32 = 7
+pub const PIXELFORMAT_UNCOMPRESSED_R32: I32 = 8
+pub const PIXELFORMAT_UNCOMPRESSED_R32G32B32: I32 = 9
+pub const PIXELFORMAT_UNCOMPRESSED_R32G32B32A32: I32 = 10
+pub const PIXELFORMAT_UNCOMPRESSED_R16: I32 = 11
+pub const PIXELFORMAT_UNCOMPRESSED_R16G16B16: I32 = 12
+pub const PIXELFORMAT_UNCOMPRESSED_R16G16B16A16: I32 = 13
+
+// --- Texture Filters & Wrap Modes ---
+
+pub type TextureFilter = I32
+pub const TEXTURE_FILTER_POINT: I32 = 0
+pub const TEXTURE_FILTER_BILINEAR: I32 = 1
+pub const TEXTURE_FILTER_TRILINEAR: I32 = 2
+pub const TEXTURE_FILTER_ANISOTROPIC_4X: I32 = 3
+pub const TEXTURE_FILTER_ANISOTROPIC_8X: I32 = 4
+pub const TEXTURE_FILTER_ANISOTROPIC_16X: I32 = 5
+
+pub type TextureWrap = I32
+pub const TEXTURE_WRAP_REPEAT: I32 = 0
+pub const TEXTURE_WRAP_CLAMP: I32 = 1
+pub const TEXTURE_WRAP_MIRROR_REPEAT: I32 = 2
+pub const TEXTURE_WRAP_MIRROR_CLAMP: I32 = 3
+
+// --- Blend Modes ---
+
+pub type BlendMode = I32
+pub const BLEND_ALPHA: I32 = 0
+pub const BLEND_ADDITIVE: I32 = 1
+pub const BLEND_MULTIPLIED: I32 = 2
+pub const BLEND_ADD_COLORS: I32 = 3
+pub const BLEND_SUBTRACT_COLORS: I32 = 4
+pub const BLEND_ALPHA_PREMULTIPLY: I32 = 5
+pub const BLEND_CUSTOM: I32 = 6
+pub const BLEND_CUSTOM_SEPARATE: I32 = 7
+
+// --- Mouse Cursors ---
+
+pub type MouseCursor = I32
+pub const MOUSE_CURSOR_DEFAULT: I32 = 0
+pub const MOUSE_CURSOR_ARROW: I32 = 1
+pub const MOUSE_CURSOR_IBEAM: I32 = 2
+pub const MOUSE_CURSOR_CROSSHAIR: I32 = 3
+pub const MOUSE_CURSOR_POINTING_HAND: I32 = 4
+pub const MOUSE_CURSOR_RESIZE_EW: I32 = 5
+pub const MOUSE_CURSOR_RESIZE_NS: I32 = 6
+pub const MOUSE_CURSOR_RESIZE_NWSE: I32 = 7
+pub const MOUSE_CURSOR_RESIZE_NESW: I32 = 8
+pub const MOUSE_CURSOR_RESIZE_ALL: I32 = 9
+pub const MOUSE_CURSOR_NOT_ALLOWED: I32 = 10
+
+// --- Gamepad Buttons & Axes ---
+
+pub type GamepadButton = I32
+pub const GAMEPAD_BUTTON_UNKNOWN: I32 = 0
+pub const GAMEPAD_BUTTON_LEFT_FACE_UP: I32 = 1
+pub const GAMEPAD_BUTTON_LEFT_FACE_RIGHT: I32 = 2
+pub const GAMEPAD_BUTTON_LEFT_FACE_DOWN: I32 = 3
+pub const GAMEPAD_BUTTON_LEFT_FACE_LEFT: I32 = 4
+pub const GAMEPAD_BUTTON_RIGHT_FACE_UP: I32 = 5
+pub const GAMEPAD_BUTTON_RIGHT_FACE_RIGHT: I32 = 6
+pub const GAMEPAD_BUTTON_RIGHT_FACE_DOWN: I32 = 7
+pub const GAMEPAD_BUTTON_RIGHT_FACE_LEFT: I32 = 8
+pub const GAMEPAD_BUTTON_LEFT_TRIGGER_1: I32 = 9
+pub const GAMEPAD_BUTTON_LEFT_TRIGGER_2: I32 = 10
+pub const GAMEPAD_BUTTON_RIGHT_TRIGGER_1: I32 = 11
+pub const GAMEPAD_BUTTON_RIGHT_TRIGGER_2: I32 = 12
+pub const GAMEPAD_BUTTON_MIDDLE_LEFT: I32 = 13
+pub const GAMEPAD_BUTTON_MIDDLE: I32 = 14
+pub const GAMEPAD_BUTTON_MIDDLE_RIGHT: I32 = 15
+pub const GAMEPAD_BUTTON_LEFT_THUMB: I32 = 16
+pub const GAMEPAD_BUTTON_RIGHT_THUMB: I32 = 17
+
+pub type GamepadAxis = I32
+pub const GAMEPAD_AXIS_LEFT_X: I32 = 0
+pub const GAMEPAD_AXIS_LEFT_Y: I32 = 1
+pub const GAMEPAD_AXIS_RIGHT_X: I32 = 2
+pub const GAMEPAD_AXIS_RIGHT_Y: I32 = 3
+pub const GAMEPAD_AXIS_LEFT_TRIGGER: I32 = 4
+pub const GAMEPAD_AXIS_RIGHT_TRIGGER: I32 = 5
+
+// --- Gestures ---
+
+pub type Gesture = I32
+pub const GESTURE_NONE: I32 = 0
+pub const GESTURE_TAP: I32 = 1
+pub const GESTURE_DOUBLETAP: I32 = 2
+pub const GESTURE_HOLD: I32 = 4
+pub const GESTURE_DRAG: I32 = 8
+pub const GESTURE_SWIPE_RIGHT: I32 = 16
+pub const GESTURE_SWIPE_LEFT: I32 = 32
+pub const GESTURE_SWIPE_UP: I32 = 64
+pub const GESTURE_SWIPE_DOWN: I32 = 128
+pub const GESTURE_PINCH_IN: I32 = 256
+pub const GESTURE_PINCH_OUT: I32 = 512
+
+// --- Shader Locations & Uniform Types ---
+
+pub type ShaderLocationIndex = I32
+pub const SHADER_LOC_VERTEX_POSITION: I32 = 0
+pub const SHADER_LOC_VERTEX_TEXCOORD01: I32 = 1
+pub const SHADER_LOC_VERTEX_TEXCOORD02: I32 = 2
+pub const SHADER_LOC_VERTEX_NORMAL: I32 = 3
+pub const SHADER_LOC_VERTEX_TANGENT: I32 = 4
+pub const SHADER_LOC_VERTEX_COLOR: I32 = 5
+pub const SHADER_LOC_MATRIX_MVP: I32 = 6
+pub const SHADER_LOC_MATRIX_VIEW: I32 = 7
+pub const SHADER_LOC_MATRIX_PROJECTION: I32 = 8
+pub const SHADER_LOC_MATRIX_MODEL: I32 = 9
+pub const SHADER_LOC_MATRIX_NORMAL: I32 = 10
+pub const SHADER_LOC_VECTOR_VIEW: I32 = 11
+pub const SHADER_LOC_COLOR_DIFFUSE: I32 = 12
+pub const SHADER_LOC_COLOR_SPECULAR: I32 = 13
+pub const SHADER_LOC_COLOR_AMBIENT: I32 = 14
+pub const SHADER_LOC_MAP_ALBEDO: I32 = 15
+pub const SHADER_LOC_MAP_METALNESS: I32 = 16
+pub const SHADER_LOC_MAP_NORMAL: I32 = 17
+pub const SHADER_LOC_MAP_ROUGHNESS: I32 = 18
+pub const SHADER_LOC_MAP_OCCLUSION: I32 = 19
+pub const SHADER_LOC_MAP_EMISSION: I32 = 20
+pub const SHADER_LOC_MAP_HEIGHT: I32 = 21
+pub const SHADER_LOC_MAP_CUBEMAP: I32 = 22
+pub const SHADER_LOC_MAP_IRRADIANCE: I32 = 23
+pub const SHADER_LOC_MAP_PREFILTER: I32 = 24
+pub const SHADER_LOC_MAP_BRDF: I32 = 25
+
+pub type ShaderUniformDataType = I32
+pub const SHADER_UNIFORM_FLOAT: I32 = 0
+pub const SHADER_UNIFORM_VEC2: I32 = 1
+pub const SHADER_UNIFORM_VEC3: I32 = 2
+pub const SHADER_UNIFORM_VEC4: I32 = 3
+pub const SHADER_UNIFORM_INT: I32 = 4
+pub const SHADER_UNIFORM_IVEC2: I32 = 5
+pub const SHADER_UNIFORM_IVEC3: I32 = 6
+pub const SHADER_UNIFORM_IVEC4: I32 = 7
+pub const SHADER_UNIFORM_SAMPLER2D: I32 = 8
+
+// --- Material Map Indices ---
+
+pub type MaterialMapIndex = I32
+pub const MATERIAL_MAP_ALBEDO: I32 = 0
+pub const MATERIAL_MAP_METALNESS: I32 = 1
+pub const MATERIAL_MAP_NORMAL: I32 = 2
+pub const MATERIAL_MAP_ROUGHNESS: I32 = 3
+pub const MATERIAL_MAP_OCCLUSION: I32 = 4
+pub const MATERIAL_MAP_EMISSION: I32 = 5
+pub const MATERIAL_MAP_HEIGHT: I32 = 6
+pub const MATERIAL_MAP_CUBEMAP: I32 = 7
+pub const MATERIAL_MAP_IRRADIANCE: I32 = 8
+pub const MATERIAL_MAP_PREFILTER: I32 = 9
+pub const MATERIAL_MAP_BRDF: I32 = 10
+
+// --- NPatch Layouts ---
+
+pub type NPatchLayout = I32
+pub const NPATCH_NINE_PATCH: I32 = 0
+pub const NPATCH_THREE_PATCH_VERTICAL: I32 = 1
+pub const NPATCH_THREE_PATCH_HORIZONTAL: I32 = 2
+
+// --- Extended Raylib 5.5 `@ReprC` Structs ---
+
+@ReprC
+pub struct NPatchInfo {
+	pub source: Rectangle
+	pub left: I32
+	pub top: I32
+	pub right: I32
+	pub bottom: I32
+	pub layout: I32
+}
+
+@ReprC
+pub struct Transform {
+	pub translation: Vector3
+	pub rotation: Quaternion
+	pub scale: Vector3
+}
+
+@ReprC
+pub struct BoneInfo {
+	pub name: Array[U8, 32]
+	pub parent: I32
+}
+
+@ReprC
+pub struct Ray {
+	pub position: Vector3
+	pub direction: Vector3
+}
+
+@ReprC
+pub struct RayCollision {
+	pub hit: Bool
+	pub distance: F32
+	pub point: Vector3
+	pub normal: Vector3
+}
+
+@ReprC
+pub struct BoundingBox {
+	pub min: Vector3
+	pub max: Vector3
+}
+
+@ReprC
+pub struct Shader {
+	pub id: U32
+	pub locs: ?*I32
+}
+
+@ReprC
+pub struct MaterialMap {
+	pub texture: Texture2D
+	pub color: Color
+	pub value: F32
+}
+
+@ReprC
+pub struct Material {
+	pub shader: Shader
+	pub maps: ?*MaterialMap
+	pub params: Array[F32, 4]
+}
+
+@ReprC
+pub struct Mesh {
+	pub vertexCount: I32
+	pub triangleCount: I32
+	pub vertices: ?*F32
+	pub texcoords: ?*F32
+	pub texcoords2: ?*F32
+	pub normals: ?*F32
+	pub tangents: ?*F32
+	pub colors: ?*U8
+	pub indices: ?*U16
+	pub animVertices: ?*F32
+	pub animNormals: ?*F32
+	pub boneIds: ?*U8
+	pub boneWeights: ?*F32
+	pub boneMatrices: ?*Matrix
+	pub boneCount: I32
+	pub vaoId: U32
+	pub vboId: ?*U32
+}
+
+@ReprC
+pub struct Model {
+	pub transform: Matrix
+	pub meshCount: I32
+	pub materialCount: I32
+	pub meshes: ?*Mesh
+	pub materials: ?*Material
+	pub meshMaterial: ?*I32
+	pub boneCount: I32
+	pub bones: ?*BoneInfo
+	pub bindPose: ?*Transform
+}
+
+@ReprC
+pub struct ModelAnimation {
+	pub boneCount: I32
+	pub frameCount: I32
+	pub bones: ?*BoneInfo
+	pub framePoses: ?*ffi.CVoid
+	pub name: Array[U8, 32]
+}
+
+// --- Empty / Validity Helpers for Extended Types ---
+
+pub fun EmptyRenderTexture() -> RenderTexture2D {
+	RenderTexture2D{ id: 0; texture: EmptyTexture(); depth: EmptyTexture() }
+}
+
+pub fun EmptyShader() -> Shader {
+	Shader{ id: 0; locs: .None }
+}
+
+pub fun EmptyImage() -> Image {
+	Image{
+		data: .None
+		width: 0
+		height: 0
+		mipmaps: 0
+		format: 0
+	}
+}
+
+pub fun EmptyWave() -> Wave {
+	Wave{
+		frameCount: 0
+		sampleRate: 0
+		sampleSize: 0
+		channels: 0
+		data: .None
+	}
+}
+
+pub fun EmptyModel() -> Model {
+	Model{
+		transform: MatrixIdentity()
+		meshCount: 0
+		materialCount: 0
+		meshes: .None
+		materials: .None
+		meshMaterial: .None
+		boneCount: 0
+		bones: .None
+		bindPose: .None
+	}
+}
+
+pub fun EmptyAudioStream() -> AudioStream {
+	AudioStream{
+		buffer: .None
+		processor: .None
+		sampleRate: 0
+		sampleSize: 0
+		channels: 0
+	}
+}
+
+pub fun IsRenderTextureHandleValid(target: RenderTexture2D) -> Bool {
+	target.id != 0 && target.texture.id != 0
+}
+
+pub fun IsShaderHandleValid(shader: Shader) -> Bool {
+	shader.id != 0 && shader.locs != .None
+}
+
+pub fun IsImageHandleValid(img: Image) -> Bool {
+	img.data != .None && img.width > 0 && img.height > 0
+}
+
+pub fun IsWaveHandleValid(wave: Wave) -> Bool {
+	wave.data != .None && wave.frameCount > 0 && wave.sampleRate > 0
+}
+
+pub fun IsModelHandleValid(model: Model) -> Bool {
+	model.meshCount > 0 && model.meshes != .None
+}
+
+pub fun IsAudioStreamHandleValid(stream: AudioStream) -> Bool {
+	stream.buffer != .None && stream.sampleRate > 0
+}
