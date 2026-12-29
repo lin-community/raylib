@@ -506,6 +506,11 @@ pub struct Api {
 /// Total number of Raylib 5.5 C API symbols resolved by `LoadApi`.
 pub const RAYLIB_SYMBOL_COUNT: I64 = 273
 
+// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138.
+fun PackColor(c: Color) -> U32 {
+	(c.r as U32) | ((c.g as U32) << 8) | ((c.b as U32) << 16) | ((c.a as U32) << 24)
+}
+
 pub fun RequireSym(handle: *ffi.CVoid, name: String) -> *ffi.CVoid ! LoadError {
 	match DynSym(handle, name) {
 		.Some(ptr) => .Ok(ptr)
@@ -898,6 +903,13 @@ def Api {
 	}
 
 	pub fun ClearBackground(self, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.clearBackground as ffi.CFunc[(U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(PackColor(color))
+			return
+		}
 		let f = self.clearBackground
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(color)
@@ -1000,42 +1012,91 @@ def Api {
 	}
 
 	pub fun DrawPixel(self, posX: I32, posY: I32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.drawPixel as ffi.CFunc[(I32, I32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(posX, posY, PackColor(color))
+			return
+		}
 		let f = self.drawPixel
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(posX, posY, color)
 	}
 
 	pub fun DrawLine(self, startPosX: I32, startPosY: I32, endPosX: I32, endPosY: I32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.drawLine as ffi.CFunc[(I32, I32, I32, I32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(startPosX, startPosY, endPosX, endPosY, PackColor(color))
+			return
+		}
 		let f = self.drawLine
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(startPosX, startPosY, endPosX, endPosY, color)
 	}
 
 	pub fun DrawCircle(self, centerX: I32, centerY: I32, radius: F32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.drawCircle as ffi.CFunc[(I32, I32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(centerX, centerY, radius, PackColor(color))
+			return
+		}
 		let f = self.drawCircle
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(centerX, centerY, radius, color)
 	}
 
 	pub fun DrawRectangle(self, posX: I32, posY: I32, width: I32, height: I32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.drawRectangle as ffi.CFunc[(I32, I32, I32, I32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(posX, posY, width, height, PackColor(color))
+			return
+		}
 		let f = self.drawRectangle
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(posX, posY, width, height, color)
 	}
 
 	pub fun DrawRectangleRec(self, rec: Rectangle, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.drawRectangleRec as ffi.CFunc[(F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(rec.x, rec.y, rec.width, rec.height, PackColor(color))
+			return
+		}
 		let f = self.drawRectangleRec
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(rec, color)
 	}
 
 	pub fun DrawRectangleLines(self, posX: I32, posY: I32, width: I32, height: I32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.drawRectangleLines as ffi.CFunc[(I32, I32, I32, I32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(posX, posY, width, height, PackColor(color))
+			return
+		}
 		let f = self.drawRectangleLines
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(posX, posY, width, height, color)
 	}
 
 	pub fun DrawText(self, text: ?*U8, posX: I32, posY: I32, fontSize: I32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.drawText as ffi.CFunc[(?*U8, I32, I32, I32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(text, posX, posY, fontSize, PackColor(color))
+			return
+		}
 		let f = self.drawText
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(text, posX, posY, fontSize, color)
@@ -1054,18 +1115,39 @@ def Api {
 	}
 
 	pub fun DrawCube(self, position: Vector3, width: F32, height: F32, length: F32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.drawCube as ffi.CFunc[(F32, F32, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(position.x, position.y, position.z, width, height, length, PackColor(color))
+			return
+		}
 		let f = self.drawCube
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(position, width, height, length, color)
 	}
 
 	pub fun DrawSphere(self, centerPos: Vector3, radius: F32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.drawSphere as ffi.CFunc[(F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(centerPos.x, centerPos.y, centerPos.z, radius, PackColor(color))
+			return
+		}
 		let f = self.drawSphere
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(centerPos, radius, color)
 	}
 
 	pub fun DrawLine3D(self, startPos: Vector3, endPos: Vector3, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.drawLine3D as ffi.CFunc[(F32, F32, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(startPos.x, startPos.y, startPos.z, endPos.x, endPos.y, endPos.z, PackColor(color))
+			return
+		}
 		let f = self.drawLine3D
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(startPos, endPos, color)
@@ -1084,6 +1166,14 @@ def Api {
 	}
 
 	pub fun DrawTexture(self, texture: Texture2D, posX: I32, posY: I32, tint: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var texture_copy = texture
+			let f = self.drawTexture as ffi.CFunc[(?*Texture2D, I32, I32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(.Some(&texture_copy), posX, posY, PackColor(tint))
+			return
+		}
 		let f = self.drawTexture
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(texture, posX, posY, tint)
@@ -1102,6 +1192,14 @@ def Api {
 	}
 
 	pub fun DrawTextEx(self, font: Font, text: ?*U8, position: Vector2, fontSize: F32, spacing: F32, tint: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var font_copy = font
+			let f = self.drawTextEx as ffi.CFunc[(?*Font, ?*U8, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(.Some(&font_copy), text, position.x, position.y, fontSize, spacing, PackColor(tint))
+			return
+		}
 		let f = self.drawTextEx
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(font, text, position, fontSize, spacing, tint)

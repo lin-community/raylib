@@ -894,4 +894,117 @@ fun TestNativeRaylib55EndToEnd(t: ^testing.Test) {
 	api.SetAudioStreamVolume(stream, 0.5)
 	api.StopAudioStream(stream)
 	api.UnloadAudioStream(stream)
+
+	// 8. Exact C-side received field verification (ISSUE-138 regression guard)
+	if let .Some(pColor) = DynSym(api.Handle(), "_TestGetLastColor") {
+		let getLastColor = pColor as ffi.CFunc[() -> U32]
+		let getLastColor2 = match DynSym(api.Handle(), "_TestGetLastColor2") {
+			.Some(p) => p as ffi.CFunc[() -> U32]
+			.None => return
+		}
+		let getLastRect = match DynSym(api.Handle(), "_TestGetLastRect") {
+			.Some(p) => p as ffi.CFunc[() -> Rectangle]
+			.None => return
+		}
+		let getLastVec2 = match DynSym(api.Handle(), "_TestGetLastVec2") {
+			.Some(p) => p as ffi.CFunc[() -> Vector2]
+			.None => return
+		}
+		let getLastVec3 = match DynSym(api.Handle(), "_TestGetLastVec3") {
+			.Some(p) => p as ffi.CFunc[() -> Vector3]
+			.None => return
+		}
+		let getLastVec3B = match DynSym(api.Handle(), "_TestGetLastVec3B") {
+			.Some(p) => p as ffi.CFunc[() -> Vector3]
+			.None => return
+		}
+		let getLastShaderId = match DynSym(api.Handle(), "_TestGetLastShaderId") {
+			.Some(p) => p as ffi.CFunc[() -> U32]
+			.None => return
+		}
+		let getLastShaderLocs = match DynSym(api.Handle(), "_TestGetLastShaderLocsNonNull") {
+			.Some(p) => p as ffi.CFunc[() -> I32]
+			.None => return
+		}
+		let getLastTexId = match DynSym(api.Handle(), "_TestGetLastTexId") {
+			.Some(p) => p as ffi.CFunc[() -> U32]
+			.None => return
+		}
+		let getLastFontBase = match DynSym(api.Handle(), "_TestGetLastFontBase") {
+			.Some(p) => p as ffi.CFunc[() -> I32]
+			.None => return
+		}
+		let getLastMatM0 = match DynSym(api.Handle(), "_TestGetLastMatM0") {
+			.Some(p) => p as ffi.CFunc[() -> F32]
+			.None => return
+		}
+
+		// ClearBackground
+		api.ClearBackground(Rgba(0x11, 0x22, 0x33, 0x44))
+		t.Equal(unsafe getLastColor.Call(), 0x11223344u32)
+
+		// DrawRectangleRec
+		api.DrawRectangleRec(Rect(12.5, 25.0, 37.5, 50.0), Rgba(0xAA, 0xBB, 0xCC, 0xDD))
+		let gotR = unsafe getLastRect.Call()
+		t.Assert(ApproxEq(gotR.x, 12.5, 0.001))
+		t.Assert(ApproxEq(gotR.y, 25.0, 0.001))
+		t.Assert(ApproxEq(gotR.width, 37.5, 0.001))
+		t.Assert(ApproxEq(gotR.height, 50.0, 0.001))
+		t.Equal(unsafe getLastColor.Call(), 0xAABBCCDDu32)
+
+		// DrawPixelV
+		api.DrawPixelV(Vec2(123.5, 456.25), Rgba(0x01, 0x02, 0x03, 0xFF))
+		let gotV2 = unsafe getLastVec2.Call()
+		t.Assert(ApproxEq(gotV2.x, 123.5, 0.001))
+		t.Assert(ApproxEq(gotV2.y, 456.25, 0.001))
+		t.Equal(unsafe getLastColor.Call(), 0x010203FFu32)
+
+		// GenImageColor + GenImageChecked
+		let imgCol = api.GenImageColor(8, 8, Rgba(0x10, 0x20, 0x30, 0xFF))
+		t.Equal(unsafe getLastColor.Call(), 0x102030FFu32)
+		api.UnloadImage(imgCol)
+		let imgChk = api.GenImageChecked(8, 8, 2, 2, Rgba(0xDE, 0xAD, 0xBE, 0xEF), Rgba(0xCA, 0xFE, 0xBA, 0xBE))
+		t.Equal(unsafe getLastColor.Call(), 0xDEADBEEFu32)
+		t.Equal(unsafe getLastColor2.Call(), 0xCAFEBABEu32)
+		api.UnloadImage(imgChk)
+
+		// BeginShaderMode + SetShaderValue + SetShaderValueMatrix + SetShaderValueTexture
+		let shRaw = sh.Raw()
+		api.BeginShaderMode(shRaw)
+		t.Equal(unsafe getLastShaderId.Call(), shRaw.id)
+		t.Equal(unsafe getLastShaderLocs.Call(), 1)
+		api.EndShaderMode()
+		api.SetShaderValue(shRaw, 3, .None, SHADER_UNIFORM_INT)
+		t.Equal(unsafe getLastShaderId.Call(), shRaw.id)
+		t.Equal(unsafe getLastShaderLocs.Call(), 1)
+		var m = MatrixIdentity()
+		m.m0 = 3.25
+		api.SetShaderValueMatrix(shRaw, 0, m)
+		t.Equal(unsafe getLastShaderId.Call(), shRaw.id)
+		t.Assert(ApproxEq(unsafe getLastMatM0.Call(), 3.25, 0.001))
+		api.SetShaderValueTexture(shRaw, 1, tex.Raw())
+		t.Equal(unsafe getLastShaderId.Call(), shRaw.id)
+		t.Equal(unsafe getLastTexId.Call(), tex.Id())
+
+		// DrawTexture
+		api.DrawTexture(tex.Raw(), 10, 20, Rgba(0x55, 0x66, 0x77, 0x88))
+		t.Equal(unsafe getLastTexId.Call(), tex.Id())
+		t.Equal(unsafe getLastColor.Call(), 0x55667788u32)
+
+		// DrawCubeV
+		api.DrawCubeV(Vec3(1.0, 2.0, 3.0), Vec3(4.0, 5.0, 6.0), Rgba(0x99, 0xAA, 0xBB, 0xFF))
+		let gotP = unsafe getLastVec3.Call()
+		let gotS = unsafe getLastVec3B.Call()
+		t.Assert(ApproxEq(gotP.x, 1.0, 0.001))
+		t.Assert(ApproxEq(gotP.y, 2.0, 0.001))
+		t.Assert(ApproxEq(gotP.z, 3.0, 0.001))
+		t.Assert(ApproxEq(gotS.x, 4.0, 0.001))
+		t.Assert(ApproxEq(gotS.y, 5.0, 0.001))
+		t.Assert(ApproxEq(gotS.z, 6.0, 0.001))
+		t.Equal(unsafe getLastColor.Call(), 0x99AABBFFu32)
+
+		// MeasureTextEx
+		_ = font.MeasureText("XYZ", 12.0, 1.0)
+		t.Equal(unsafe getLastFontBase.Call(), 10)
+	}
 }

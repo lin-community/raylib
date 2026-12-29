@@ -300,6 +300,13 @@ def Api {
 	}
 
 	pub fun BeginShaderMode(self, shader: Shader) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.winExt.beginShaderMode as ffi.CFunc[(U64, ?*I32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(shader.id as U64, shader.locs)
+			return
+		}
 		let f = self.winExt.beginShaderMode
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(shader)
@@ -478,42 +485,91 @@ def Api {
 	// --- 2D Shapes, Collisions & Camera2D ---
 
 	pub fun DrawPixelV(self, position: Vector2, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawPixelV as ffi.CFunc[(F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(position.x, position.y, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawPixelV
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(position, color)
 	}
 
 	pub fun DrawLineV(self, startPos: Vector2, endPos: Vector2, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawLineV as ffi.CFunc[(F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(startPos.x, startPos.y, endPos.x, endPos.y, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawLineV
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(startPos, endPos, color)
 	}
 
 	pub fun DrawLineEx(self, startPos: Vector2, endPos: Vector2, thick: F32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawLineEx as ffi.CFunc[(F32, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(startPos.x, startPos.y, endPos.x, endPos.y, thick, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawLineEx
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(startPos, endPos, thick, color)
 	}
 
 	pub fun DrawLineBezier(self, startPos: Vector2, endPos: Vector2, thick: F32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawLineBezier as ffi.CFunc[(F32, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(startPos.x, startPos.y, endPos.x, endPos.y, thick, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawLineBezier
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(startPos, endPos, thick, color)
 	}
 
 	pub fun DrawCircleV(self, center: Vector2, radius: F32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawCircleV as ffi.CFunc[(F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(center.x, center.y, radius, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawCircleV
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(center, radius, color)
 	}
 
 	pub fun DrawCircleLines(self, centerX: I32, centerY: I32, radius: F32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawCircleLines as ffi.CFunc[(I32, I32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(centerX, centerY, radius, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawCircleLines
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(centerX, centerY, radius, color)
 	}
 
 	pub fun DrawCircleGradient(self, centerX: I32, centerY: I32, radius: F32, inner: Color, outer: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawCircleGradient as ffi.CFunc[(I32, I32, F32, U32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(centerX, centerY, radius, PackColor(inner), PackColor(outer))
+			return
+		}
 		let f = self.shapes2dExt.drawCircleGradient
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(centerX, centerY, radius, inner, outer)
@@ -529,30 +585,65 @@ def Api {
 		segments: I32,
 		color: Color,
 	) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawRing as ffi.CFunc[(F32, F32, F32, F32, F32, F32, I32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(center.x, center.y, innerRadius, outerRadius, startAngle, endAngle, segments, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawRing
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(center, innerRadius, outerRadius, startAngle, endAngle, segments, color)
 	}
 
 	pub fun DrawRectangleV(self, position: Vector2, size: Vector2, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawRectangleV as ffi.CFunc[(F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(position.x, position.y, size.x, size.y, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawRectangleV
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(position, size, color)
 	}
 
 	pub fun DrawRectanglePro(self, rec: Rectangle, origin: Vector2, rotation: F32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawRectanglePro as ffi.CFunc[(F32, F32, F32, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(rec.x, rec.y, rec.width, rec.height, origin.x, origin.y, rotation, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawRectanglePro
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(rec, origin, rotation, color)
 	}
 
 	pub fun DrawRectangleLinesEx(self, rec: Rectangle, lineThick: F32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawRectangleLinesEx as ffi.CFunc[(F32, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(rec.x, rec.y, rec.width, rec.height, lineThick, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawRectangleLinesEx
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(rec, lineThick, color)
 	}
 
 	pub fun DrawRectangleRounded(self, rec: Rectangle, roundness: F32, segments: I32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawRectangleRounded as ffi.CFunc[(F32, F32, F32, F32, F32, I32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(rec.x, rec.y, rec.width, rec.height, roundness, segments, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawRectangleRounded
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(rec, roundness, segments, color)
@@ -566,30 +657,65 @@ def Api {
 		lineThick: F32,
 		color: Color,
 	) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawRectangleRoundedLinesEx as ffi.CFunc[(F32, F32, F32, F32, F32, I32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(rec.x, rec.y, rec.width, rec.height, roundness, segments, lineThick, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawRectangleRoundedLinesEx
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(rec, roundness, segments, lineThick, color)
 	}
 
 	pub fun DrawTriangle(self, v1: Vector2, v2: Vector2, v3: Vector2, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawTriangle as ffi.CFunc[(F32, F32, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(v1.x, v1.y, v2.x, v2.y, v3.x, v3.y, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawTriangle
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(v1, v2, v3, color)
 	}
 
 	pub fun DrawTriangleLines(self, v1: Vector2, v2: Vector2, v3: Vector2, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawTriangleLines as ffi.CFunc[(F32, F32, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(v1.x, v1.y, v2.x, v2.y, v3.x, v3.y, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawTriangleLines
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(v1, v2, v3, color)
 	}
 
 	pub fun DrawPoly(self, center: Vector2, sides: I32, radius: F32, rotation: F32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawPoly as ffi.CFunc[(F32, F32, I32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(center.x, center.y, sides, radius, rotation, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawPoly
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(center, sides, radius, rotation, color)
 	}
 
 	pub fun DrawPolyLines(self, center: Vector2, sides: I32, radius: F32, rotation: F32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.shapes2dExt.drawPolyLines as ffi.CFunc[(F32, F32, I32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(center.x, center.y, sides, radius, rotation, PackColor(color))
+			return
+		}
 		let f = self.shapes2dExt.drawPolyLines
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(center, sides, radius, rotation, color)
@@ -735,6 +861,12 @@ def Api {
 	}
 
 	pub fun GenImageColor(self, width: I32, height: I32, color: Color) -> Image {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.texturesExt.genImageColor as ffi.CFunc[(I32, I32, U32) -> Image]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			return unsafe f.Call(width, height, PackColor(color))
+		}
 		let f = self.texturesExt.genImageColor
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(width, height, color)
@@ -749,6 +881,12 @@ def Api {
 		col1: Color,
 		col2: Color,
 	) -> Image {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.texturesExt.genImageChecked as ffi.CFunc[(I32, I32, I32, I32, U32, U32) -> Image]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			return unsafe f.Call(width, height, checksX, checksY, PackColor(col1), PackColor(col2))
+		}
 		let f = self.texturesExt.genImageChecked
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(width, height, checksX, checksY, col1, col2)
@@ -773,6 +911,13 @@ def Api {
 	}
 
 	pub fun ImageCrop(self, image: ?*Image, crop: Rectangle) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.texturesExt.imageCrop as ffi.CFunc[(?*Image, F32, F32, F32, F32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(image, crop.x, crop.y, crop.width, crop.height)
+			return
+		}
 		let f = self.texturesExt.imageCrop
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(image, crop)
@@ -839,18 +984,51 @@ def Api {
 	}
 
 	pub fun DrawTextureV(self, texture: Texture2D, position: Vector2, tint: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var texture_copy = texture
+			let f = self.texturesExt.drawTextureV as ffi.CFunc[(?*Texture2D, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(.Some(&texture_copy), position.x, position.y, PackColor(tint))
+			return
+		}
 		let f = self.texturesExt.drawTextureV
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(texture, position, tint)
 	}
 
 	pub fun DrawTextureEx(self, texture: Texture2D, position: Vector2, rotation: F32, scale: F32, tint: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var texture_copy = texture
+			let f = self.texturesExt.drawTextureEx as ffi.CFunc[(?*Texture2D, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(.Some(&texture_copy), position.x, position.y, rotation, scale, PackColor(tint))
+			return
+		}
 		let f = self.texturesExt.drawTextureEx
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(texture, position, rotation, scale, tint)
 	}
 
 	pub fun DrawTextureRec(self, texture: Texture2D, source: Rectangle, position: Vector2, tint: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var texture_copy = texture
+			let f = self.texturesExt.drawTextureRec as ffi.CFunc[(?*Texture2D, F32, F32, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(
+				.Some(&texture_copy),
+				source.x,
+				source.y,
+				source.width,
+				source.height,
+				position.x,
+				position.y,
+				PackColor(tint),
+			)
+			return
+		}
 		let f = self.texturesExt.drawTextureRec
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(texture, source, position, tint)
@@ -865,6 +1043,7 @@ def Api {
 		rotation: F32,
 		tint: Color,
 	) {
+		// NOTE: DrawTexturePro has 11 float HFA args (spills past AAPCS64 s0..s7); see LIN_ISSUES.md #ISSUE-138.
 		let f = self.texturesExt.drawTexturePro
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(texture, source, dest, origin, rotation, tint)
@@ -879,6 +1058,26 @@ def Api {
 		rotation: F32,
 		tint: Color,
 	) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var texture_copy = texture
+			var nPatchInfo_copy = nPatchInfo
+			let f = self.texturesExt.drawTextureNPatch as ffi.CFunc[(?*Texture2D, ?*NPatchInfo, F32, F32, F32, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(
+				.Some(&texture_copy),
+				.Some(&nPatchInfo_copy),
+				dest.x,
+				dest.y,
+				dest.width,
+				dest.height,
+				origin.x,
+				origin.y,
+				rotation,
+				PackColor(tint),
+			)
+			return
+		}
 		let f = self.texturesExt.drawTextureNPatch
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(texture, nPatchInfo, dest, origin, rotation, tint)
@@ -949,12 +1148,39 @@ def Api {
 		spacing: F32,
 		tint: Color,
 	) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var font_copy = font
+			let f = self.textExt.drawTextPro as ffi.CFunc[(?*Font, ?*U8, F32, F32, F32, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(
+				.Some(&font_copy),
+				text,
+				position.x,
+				position.y,
+				origin.x,
+				origin.y,
+				rotation,
+				fontSize,
+				spacing,
+				PackColor(tint),
+			)
+			return
+		}
 		let f = self.textExt.drawTextPro
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(font, text, position, origin, rotation, fontSize, spacing, tint)
 	}
 
 	pub fun DrawTextCodepoint(self, font: Font, codepoint: I32, position: Vector2, fontSize: F32, tint: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var font_copy = font
+			let f = self.textExt.drawTextCodepoint as ffi.CFunc[(?*Font, I32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(.Some(&font_copy), codepoint, position.x, position.y, fontSize, PackColor(tint))
+			return
+		}
 		let f = self.textExt.drawTextCodepoint
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(font, codepoint, position, fontSize, tint)
@@ -999,36 +1225,78 @@ def Api {
 	}
 
 	pub fun GetWorldToScreen(self, position: Vector3, camera: Camera3D) -> Vector2 {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var camera_copy = camera
+			let f = self.models3dExt.getWorldToScreen as ffi.CFunc[(F32, F32, F32, ?*Camera3D) -> Vector2]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			return unsafe f.Call(position.x, position.y, position.z, .Some(&camera_copy))
+		}
 		let f = self.models3dExt.getWorldToScreen
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(position, camera)
 	}
 
 	pub fun GetScreenToWorldRay(self, position: Vector2, camera: Camera3D) -> Ray {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var camera_copy = camera
+			let f = self.models3dExt.getScreenToWorldRay as ffi.CFunc[(F32, F32, ?*Camera3D) -> Ray]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			return unsafe f.Call(position.x, position.y, .Some(&camera_copy))
+		}
 		let f = self.models3dExt.getScreenToWorldRay
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(position, camera)
 	}
 
 	pub fun DrawCubeV(self, position: Vector3, size: Vector3, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.models3dExt.drawCubeV as ffi.CFunc[(F32, F32, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(position.x, position.y, position.z, size.x, size.y, size.z, PackColor(color))
+			return
+		}
 		let f = self.models3dExt.drawCubeV
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(position, size, color)
 	}
 
 	pub fun DrawCubeWires(self, position: Vector3, width: F32, height: F32, length: F32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.models3dExt.drawCubeWires as ffi.CFunc[(F32, F32, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(position.x, position.y, position.z, width, height, length, PackColor(color))
+			return
+		}
 		let f = self.models3dExt.drawCubeWires
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(position, width, height, length, color)
 	}
 
 	pub fun DrawSphereEx(self, centerPos: Vector3, radius: F32, rings: I32, slices: I32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.models3dExt.drawSphereEx as ffi.CFunc[(F32, F32, F32, F32, I32, I32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(centerPos.x, centerPos.y, centerPos.z, radius, rings, slices, PackColor(color))
+			return
+		}
 		let f = self.models3dExt.drawSphereEx
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(centerPos, radius, rings, slices, color)
 	}
 
 	pub fun DrawSphereWires(self, centerPos: Vector3, radius: F32, rings: I32, slices: I32, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.models3dExt.drawSphereWires as ffi.CFunc[(F32, F32, F32, F32, I32, I32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(centerPos.x, centerPos.y, centerPos.z, radius, rings, slices, PackColor(color))
+			return
+		}
 		let f = self.models3dExt.drawSphereWires
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(centerPos, radius, rings, slices, color)
@@ -1043,6 +1311,13 @@ def Api {
 		slices: I32,
 		color: Color,
 	) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.models3dExt.drawCylinder as ffi.CFunc[(F32, F32, F32, F32, F32, F32, I32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(position.x, position.y, position.z, radiusTop, radiusBottom, height, slices, PackColor(color))
+			return
+		}
 		let f = self.models3dExt.drawCylinder
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(position, radiusTop, radiusBottom, height, slices, color)
@@ -1057,24 +1332,54 @@ def Api {
 		slices: I32,
 		color: Color,
 	) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.models3dExt.drawCylinderWires as ffi.CFunc[(F32, F32, F32, F32, F32, F32, I32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(position.x, position.y, position.z, radiusTop, radiusBottom, height, slices, PackColor(color))
+			return
+		}
 		let f = self.models3dExt.drawCylinderWires
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(position, radiusTop, radiusBottom, height, slices, color)
 	}
 
 	pub fun DrawPlane(self, centerPos: Vector3, size: Vector2, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.models3dExt.drawPlane as ffi.CFunc[(F32, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(centerPos.x, centerPos.y, centerPos.z, size.x, size.y, PackColor(color))
+			return
+		}
 		let f = self.models3dExt.drawPlane
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(centerPos, size, color)
 	}
 
 	pub fun DrawRay(self, ray: Ray, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var ray_copy = ray
+			let f = self.models3dExt.drawRay as ffi.CFunc[(?*Ray, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(.Some(&ray_copy), PackColor(color))
+			return
+		}
 		let f = self.models3dExt.drawRay
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(ray, color)
 	}
 
 	pub fun DrawBoundingBox(self, bbox: BoundingBox, color: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var bbox_copy = bbox
+			let f = self.models3dExt.drawBoundingBox as ffi.CFunc[(?*BoundingBox, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(.Some(&bbox_copy), PackColor(color))
+			return
+		}
 		let f = self.models3dExt.drawBoundingBox
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(bbox, color)
@@ -1105,6 +1410,14 @@ def Api {
 	}
 
 	pub fun DrawModel(self, model: Model, position: Vector3, scale: F32, tint: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var model_copy = model
+			let f = self.models3dExt.drawModel as ffi.CFunc[(?*Model, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(.Some(&model_copy), position.x, position.y, position.z, scale, PackColor(tint))
+			return
+		}
 		let f = self.models3dExt.drawModel
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(model, position, scale, tint)
@@ -1119,12 +1432,21 @@ def Api {
 		scale: Vector3,
 		tint: Color,
 	) {
+		// NOTE: DrawModelEx has 10 float HFA args (spills past AAPCS64 s0..s7); see LIN_ISSUES.md #ISSUE-138.
 		let f = self.models3dExt.drawModelEx
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(model, position, rotationAxis, rotationAngle, scale, tint)
 	}
 
 	pub fun DrawModelWires(self, model: Model, position: Vector3, scale: F32, tint: Color) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var model_copy = model
+			let f = self.models3dExt.drawModelWires as ffi.CFunc[(?*Model, F32, F32, F32, F32, U32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(.Some(&model_copy), position.x, position.y, position.z, scale, PackColor(tint))
+			return
+		}
 		let f = self.models3dExt.drawModelWires
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(model, position, scale, tint)
@@ -1197,6 +1519,13 @@ def Api {
 	}
 
 	pub fun UnloadShader(self, shader: Shader) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.models3dExt.unloadShader as ffi.CFunc[(U64, ?*I32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(shader.id as U64, shader.locs)
+			return
+		}
 		let f = self.models3dExt.unloadShader
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(shader)
@@ -1227,18 +1556,41 @@ def Api {
 	}
 
 	pub fun SetShaderValue(self, shader: Shader, locIndex: I32, value: ?*ffi.CVoid, uniformType: I32) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			let f = self.models3dExt.setShaderValue as ffi.CFunc[(U64, ?*I32, I32, ?*ffi.CVoid, I32) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(shader.id as U64, shader.locs, locIndex, value, uniformType)
+			return
+		}
 		let f = self.models3dExt.setShaderValue
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(shader, locIndex, value, uniformType)
 	}
 
 	pub fun SetShaderValueMatrix(self, shader: Shader, locIndex: I32, mat: Matrix) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var mat_copy = mat
+			let f = self.models3dExt.setShaderValueMatrix as ffi.CFunc[(U64, ?*I32, I32, ?*Matrix) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(shader.id as U64, shader.locs, locIndex, .Some(&mat_copy))
+			return
+		}
 		let f = self.models3dExt.setShaderValueMatrix
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(shader, locIndex, mat)
 	}
 
 	pub fun SetShaderValueTexture(self, shader: Shader, locIndex: I32, texture: Texture2D) {
+		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
+		if BuildTarget.ARCH == .AArch64 {
+			var texture_copy = texture
+			let f = self.models3dExt.setShaderValueTexture as ffi.CFunc[(U64, ?*I32, I32, ?*Texture2D) -> Unit]
+			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
+			unsafe f.Call(shader.id as U64, shader.locs, locIndex, .Some(&texture_copy))
+			return
+		}
 		let f = self.models3dExt.setShaderValueTexture
 		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
 		unsafe f.Call(shader, locIndex, texture)
