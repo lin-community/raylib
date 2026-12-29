@@ -7,6 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 if (!$CacheDir) { $CacheDir = Join-Path $PSScriptRoot '../.lin/native' }
 $release = 'raylib-5.5'
 $archiveHash = '00E8A7C85F7A5221E56EE8E4E1C6642B773EAE73D29379A91C8AC5149E803F42'
@@ -36,7 +37,7 @@ if ($Force -or !$fingerprint -or !(Test-Path -LiteralPath $stamp) -or
     }
     if (!(Test-Path -LiteralPath $archive)) {
         $url = 'https://codeload.github.com/raysan5/raylib/zip/refs/tags/5.5'
-        Invoke-WebRequest -Uri $url -OutFile "$archive.part" -UseBasicParsing
+        Invoke-WebRequest -Uri $url -OutFile "$archive.part" -UseBasicParsing -TimeoutSec 120
         if ((Get-FileHash -LiteralPath "$archive.part").Hash -ne $archiveHash) {
             throw "Raylib download checksum mismatch: $archive.part"
         }

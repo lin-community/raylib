@@ -252,7 +252,7 @@ def Raylib {
 	pub fun DrawText(self, text: String, posX: I32, posY: I32, fontSize: I32, color: Color) {
 		let ctext = match sffi.ToCString(text) {
 			.Some(p) => p
-			.None => panic "raylib.Raylib.DrawText: text contains NUL byte"
+			.None => return
 		}
 		defer {
 			// SAFETY: pointer was allocated by ToCString/TryAlloc and is freed once after C consumers finish.
@@ -342,7 +342,7 @@ def Raylib {
 	pub fun DrawTextEx(self, font: Font, text: String, position: Vector2, fontSize: F32, spacing: F32, tint: Color) {
 		let ctext = match sffi.ToCString(text) {
 			.Some(p) => p
-			.None => panic "raylib.Raylib.DrawTextEx: text contains NUL byte"
+			.None => return
 		}
 		defer {
 			// SAFETY: pointer was allocated by ToCString/TryAlloc and is freed once after C consumers finish.

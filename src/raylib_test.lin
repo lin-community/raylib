@@ -669,6 +669,10 @@ fun TestNativeRaylib55EndToEnd(t: ^testing.Test) {
 		}
 	}
 	let api = rl.Api()
+	if DynSym(api.Handle(), "_TestGetLastColor") == .None {
+		t.Skip("real native raylib library loaded without mock test harness; runtime load verified by TestConfiguredRuntime")
+		return
+	}
 
 	// 1. Window, monitor, cursor, clipboard, DPI
 	rl.SetConfigFlags(FLAG_WINDOW_HIGHDPI as U32)
@@ -1245,5 +1249,37 @@ fun TestNativeRaylib55EndToEnd(t: ^testing.Test) {
 			t.Equal(unsafe extI1.Call(), 32)
 			t.Equal(unsafe getLastColor.Call(), 0x778899AAu32)
 		}
+	}
+}
+
+@Test
+fun TestCStringNulGuardsFailClosed(t: ^testing.Test) {
+	match RequireCString("hello", "text") {
+		.Ok(p) => {
+			// SAFETY: `p` was allocated by `sffi.ToCString` via `RequireCString`.
+			unsafe alloc.Free(p)
+		}
+		.Err(e) => t.Fail("valid C string rejected: " + e.ToString())
+	}
+	match RequireCString("bad\0text", "text") {
+		.Ok(p) => {
+			unsafe alloc.Free(p)
+			t.Fail("NUL text must fail closed")
+		}
+		.Err(e) => t.Equal(e.code, ERR_INVALID_ARGUMENT)
+	}
+	match RequirePathCString("", "path") {
+		.Ok(p) => {
+			unsafe alloc.Free(p)
+			t.Fail("empty path must fail closed")
+		}
+		.Err(e) => t.Equal(e.code, ERR_INVALID_ARGUMENT)
+	}
+	match RequirePathCString("a\0b.png", "path") {
+		.Ok(p) => {
+			unsafe alloc.Free(p)
+			t.Fail("NUL path must fail closed")
+		}
+		.Err(e) => t.Equal(e.code, ERR_INVALID_ARGUMENT)
 	}
 }

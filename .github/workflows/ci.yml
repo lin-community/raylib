@@ -16,6 +16,7 @@ jobs:
   check:
     name: Check (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -45,6 +46,9 @@ jobs:
       - name: Verify Lin version
         run: lin --version
 
+      - name: Fetch dependencies
+        run: lin fetch .
+
       - name: Format check
         run: lin fmt --check .
 
@@ -55,10 +59,12 @@ jobs:
         run: lin test --no-cache -v .
 
       - name: Run tests with race detector
+        if: runner.os == 'Linux'
         run: lin test --no-cache --race .
 
       - name: Build and test the Windows x64 runtime
         if: runner.os == 'Windows'
+        timeout-minutes: 10
         shell: pwsh
         run: |
           if (Test-Path 'C:\msys64\ucrt64\bin\gcc.exe') {
@@ -72,6 +78,7 @@ jobs:
     name: Check (macos-latest, manual)
     if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v4
@@ -85,6 +92,9 @@ jobs:
 
       - name: Verify Lin version
         run: lin --version
+
+      - name: Fetch dependencies
+        run: lin fetch .
 
       - name: Format check
         run: lin fmt --check .

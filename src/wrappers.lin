@@ -1437,6 +1437,7 @@ def Raylib {
 	/// Returns clipboard text, or `""` if unavailable.
 	pub fun ClipboardText(self) -> String {
 		match self.api.GetClipboardText() {
+			// SAFETY: `GetClipboardText` returns a valid NUL-terminated C string owned by Raylib when non-null.
 			.Some(p) => unsafe sffi.StringFromC(p)
 			.None => ""
 		}
@@ -1445,6 +1446,7 @@ def Raylib {
 	/// Returns the name of `monitor`, or `""` if unavailable.
 	pub fun MonitorName(self, monitor: I32) -> String {
 		match self.api.GetMonitorName(monitor) {
+			// SAFETY: `GetMonitorName` returns a valid NUL-terminated C string owned by Raylib when non-null.
 			.Some(p) => unsafe sffi.StringFromC(p)
 			.None => ""
 		}
@@ -1453,6 +1455,7 @@ def Raylib {
 	/// Returns the name of `gamepad`, or `""` if unavailable.
 	pub fun GamepadName(self, gamepad: I32) -> String {
 		match self.api.GetGamepadName(gamepad) {
+			// SAFETY: `GetGamepadName` returns a valid NUL-terminated C string owned by Raylib when non-null.
 			.Some(p) => unsafe sffi.StringFromC(p)
 			.None => ""
 		}
