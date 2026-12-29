@@ -506,11 +506,6 @@ pub struct Api {
 /// Total number of Raylib 5.5 C API symbols resolved by `LoadApi`.
 pub const RAYLIB_SYMBOL_COUNT: I64 = 273
 
-// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138.
-fun PackColor(c: Color) -> U32 {
-	(c.r as U32) | ((c.g as U32) << 8) | ((c.b as U32) << 16) | ((c.a as U32) << 24)
-}
-
 pub fun RequireSym(handle: *ffi.CVoid, name: String) -> *ffi.CVoid ! LoadError {
 	match DynSym(handle, name) {
 		.Some(ptr) => .Ok(ptr)
@@ -668,94 +663,38 @@ fun LoadApiFromHandle(handle: dynload.DynHandle, path: String) -> ^Api ! dynload
 	})
 }
 
-// SAFETY: Initialized once and never reassigned; inner state is synchronized by gInitLock.
-unsafe var gLoadedApi: ?^Api = .None
-// SAFETY: Initialized once and never reassigned; holds process-lifetime open handles so cached C function pointers remain mapped.
-unsafe var gRetiredHandles: List[dynload.DynHandle] = []
+// SAFETY: Initialized once and never reassigned; inner state is synchronized by dynload.SafeRegistry.
+unsafe var gApiRegistry: dynload.SafeRegistry[^Api] = dynload.SafeRegistry[^Api].New()
 // SAFETY: Initialized once and never reassigned; synchronization is provided by dynload.LoaderLock.
 unsafe var gInitLock: dynload.LoaderLock = dynload.LoaderLock.New()
+
+fun ApiRegistry() -> dynload.SafeRegistry[^Api] {
+	// SAFETY: Returns the immutable global SafeRegistry handle; all mutations are synchronized internally.
+	unsafe gApiRegistry
+}
 
 fun InitLock() -> dynload.LoaderLock {
 	// SAFETY: Returns the immutable global LoaderLock handle; synchronization is internal.
 	unsafe gInitLock
 }
 
-struct ResolvedApi {
-	api: ^Api
-	handle: dynload.DynHandle
-}
-
-// WORKAROUND(lin): Bypasses dynload.SafeRegistry.LoadCandidates because its
-// `defer { if !published { Close(handle) } }` closes the published handle on
-// `return .Ok(state)` inside the nested `match`/`for` on Lin 0.22.0-dev.
-fun OpenAndResolveCandidates(candidates: List[String]) -> ResolvedApi ! LoadError {
-	if candidates.Len() == 0 {
-		return .Err(LoadError.New(ERR_LIBRARY_NOT_FOUND, "no dynamic library candidates supplied; set LIN_RAYLIB_LIB"))
-	}
-	var tried = ""
-	var resolverErr: ?dynload.DynError = .None
-	var openErr: ?dynload.DynError = .None
-	var i: I64 = 0
-	for i < candidates.Len() {
-		let cand = candidates[i]
-		if tried != "" {
-			tried = tried + ", "
-		}
-		tried = tried + cand
-		match dynload.Open(cand) {
-			.Ok(handle) => {
-				match LoadApiFromHandle(handle, cand) {
-					.Ok(api) => return .Ok(ResolvedApi{ api: api; handle: handle })
-					.Err(err) => {
-						dynload.Close(handle)
-						if resolverErr == .None {
-							resolverErr = .Some(err)
-						}
-					}
-				}
-			}
-			.Err(err) => {
-				if openErr == .None {
-					openErr = .Some(err)
-				}
-			}
-		}
-		i += 1
-	}
-	if let .Some(err) = resolverErr {
-		return .Err(MapDynError(dynload.DynError.New(err.kind, err.message + " (tried: " + tried + ")")))
-	}
-	if let .Some(err) = openErr {
-		return .Err(MapDynError(dynload.DynError.New(err.kind, err.message + " (tried: " + tried + ")")))
-	}
-	.Err(LoadError.New(
-		ERR_LIBRARY_NOT_FOUND,
-		"no dynamic library candidate succeeded (tried: " + tried + "); set LIN_RAYLIB_LIB",
-	))
-}
-
 fun LoadApiUncached(overridePath: String) -> ^Api ! LoadError {
-	let res = try OpenAndResolveCandidates(CandidateLibraryPaths(overridePath))
-	let lock = InitLock()
-	lock.Acquire()
-	// SAFETY: gRetiredHandles is mutated exclusively while holding gInitLock.
-	unsafe gRetiredHandles.Push(res.handle)
-	lock.Release()
-	.Ok(res.api)
+	let temp = dynload.SafeRegistry[^Api].New()
+	match temp.LoadCandidates(CandidateLibraryPaths(overridePath), LoadApiFromHandle) {
+		.Ok(api) => .Ok(api)
+		.Err(err) => .Err(MapDynError(err))
+	}
 }
 
 fun LoadDefaultLocked() -> ^Api ! LoadError {
-	// SAFETY: Caller holds gInitLock.
-	if let .Some(cached) = unsafe gLoadedApi {
+	let reg = ApiRegistry()
+	if let .Some(cached) = reg.Current() {
 		return .Ok(cached)
 	}
-	let res = try OpenAndResolveCandidates(CandidateLibraryPaths(""))
-	// SAFETY: Caller holds gInitLock; retain handle for process lifetime.
-	unsafe {
-		gRetiredHandles.Push(res.handle)
-		gLoadedApi = .Some(res.api)
+	match reg.LoadCandidates(CandidateLibraryPaths(""), LoadApiFromHandle) {
+		.Ok(api) => .Ok(api)
+		.Err(err) => .Err(MapDynError(err))
 	}
-	.Ok(res.api)
 }
 
 /// Loads the shared library (using cached default when `overridePath` is empty).
@@ -778,13 +717,12 @@ pub fun LoadLibraryFrom(path: String) -> Unit ! LoadError {
 	defer {
 		lock.Release()
 	}
-	let res = try OpenAndResolveCandidates(CandidateLibraryPaths(path))
-	// SAFETY: Caller holds gInitLock; previous handles stay retained in gRetiredHandles.
-	unsafe {
-		gRetiredHandles.Push(res.handle)
-		gLoadedApi = .Some(res.api)
+	let reg = ApiRegistry()
+	let candidates = CandidateLibraryPaths(path)
+	match reg.LoadCandidates(candidates, LoadApiFromHandle) {
+		.Ok(_) => .Ok(.())
+		.Err(err) => .Err(MapDynError(err))
 	}
-	.Ok(.())
 }
 
 /// Returns `true` if a usable shared library can be loaded on this machine.
@@ -797,16 +735,7 @@ pub fun IsAvailable() -> Bool {
 
 /// Returns the loaded library path, or `""` if not loaded yet.
 pub fun LoadedLibraryPath() -> String {
-	let lock = InitLock()
-	lock.Acquire()
-	defer {
-		lock.Release()
-	}
-	// SAFETY: Caller holds gInitLock.
-	match unsafe gLoadedApi {
-		.Some(api) => api.LibraryPath()
-		.None => ""
-	}
+	ApiRegistry().CurrentPath()
 }
 
 def Api {
@@ -903,13 +832,6 @@ def Api {
 	}
 
 	pub fun ClearBackground(self, color: Color) {
-		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
-		if BuildTarget.ARCH == .AArch64 {
-			let f = self.clearBackground as ffi.CFunc[(U32) -> Unit]
-			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
-			unsafe f.Call(PackColor(color))
-			return
-		}
 		let f = self.clearBackground
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(color)
@@ -1012,91 +934,42 @@ def Api {
 	}
 
 	pub fun DrawPixel(self, posX: I32, posY: I32, color: Color) {
-		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
-		if BuildTarget.ARCH == .AArch64 {
-			let f = self.drawPixel as ffi.CFunc[(I32, I32, U32) -> Unit]
-			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
-			unsafe f.Call(posX, posY, PackColor(color))
-			return
-		}
 		let f = self.drawPixel
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(posX, posY, color)
 	}
 
 	pub fun DrawLine(self, startPosX: I32, startPosY: I32, endPosX: I32, endPosY: I32, color: Color) {
-		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
-		if BuildTarget.ARCH == .AArch64 {
-			let f = self.drawLine as ffi.CFunc[(I32, I32, I32, I32, U32) -> Unit]
-			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
-			unsafe f.Call(startPosX, startPosY, endPosX, endPosY, PackColor(color))
-			return
-		}
 		let f = self.drawLine
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(startPosX, startPosY, endPosX, endPosY, color)
 	}
 
 	pub fun DrawCircle(self, centerX: I32, centerY: I32, radius: F32, color: Color) {
-		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
-		if BuildTarget.ARCH == .AArch64 {
-			let f = self.drawCircle as ffi.CFunc[(I32, I32, F32, U32) -> Unit]
-			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
-			unsafe f.Call(centerX, centerY, radius, PackColor(color))
-			return
-		}
 		let f = self.drawCircle
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(centerX, centerY, radius, color)
 	}
 
 	pub fun DrawRectangle(self, posX: I32, posY: I32, width: I32, height: I32, color: Color) {
-		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
-		if BuildTarget.ARCH == .AArch64 {
-			let f = self.drawRectangle as ffi.CFunc[(I32, I32, I32, I32, U32) -> Unit]
-			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
-			unsafe f.Call(posX, posY, width, height, PackColor(color))
-			return
-		}
 		let f = self.drawRectangle
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(posX, posY, width, height, color)
 	}
 
 	pub fun DrawRectangleRec(self, rec: Rectangle, color: Color) {
-		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
-		if BuildTarget.ARCH == .AArch64 {
-			let f = self.drawRectangleRec as ffi.CFunc[(F32, F32, F32, F32, U32) -> Unit]
-			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
-			unsafe f.Call(rec.x, rec.y, rec.width, rec.height, PackColor(color))
-			return
-		}
 		let f = self.drawRectangleRec
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(rec, color)
 	}
 
 	pub fun DrawRectangleLines(self, posX: I32, posY: I32, width: I32, height: I32, color: Color) {
-		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
-		if BuildTarget.ARCH == .AArch64 {
-			let f = self.drawRectangleLines as ffi.CFunc[(I32, I32, I32, I32, U32) -> Unit]
-			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
-			unsafe f.Call(posX, posY, width, height, PackColor(color))
-			return
-		}
 		let f = self.drawRectangleLines
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(posX, posY, width, height, color)
 	}
 
 	pub fun DrawText(self, text: ?*U8, posX: I32, posY: I32, fontSize: I32, color: Color) {
-		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
-		if BuildTarget.ARCH == .AArch64 {
-			let f = self.drawText as ffi.CFunc[(?*U8, I32, I32, I32, U32) -> Unit]
-			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
-			unsafe f.Call(text, posX, posY, fontSize, PackColor(color))
-			return
-		}
 		let f = self.drawText
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(text, posX, posY, fontSize, color)
@@ -1115,39 +988,18 @@ def Api {
 	}
 
 	pub fun DrawCube(self, position: Vector3, width: F32, height: F32, length: F32, color: Color) {
-		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
-		if BuildTarget.ARCH == .AArch64 {
-			let f = self.drawCube as ffi.CFunc[(F32, F32, F32, F32, F32, F32, U32) -> Unit]
-			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
-			unsafe f.Call(position.x, position.y, position.z, width, height, length, PackColor(color))
-			return
-		}
 		let f = self.drawCube
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(position, width, height, length, color)
 	}
 
 	pub fun DrawSphere(self, centerPos: Vector3, radius: F32, color: Color) {
-		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
-		if BuildTarget.ARCH == .AArch64 {
-			let f = self.drawSphere as ffi.CFunc[(F32, F32, F32, F32, U32) -> Unit]
-			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
-			unsafe f.Call(centerPos.x, centerPos.y, centerPos.z, radius, PackColor(color))
-			return
-		}
 		let f = self.drawSphere
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(centerPos, radius, color)
 	}
 
 	pub fun DrawLine3D(self, startPos: Vector3, endPos: Vector3, color: Color) {
-		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
-		if BuildTarget.ARCH == .AArch64 {
-			let f = self.drawLine3D as ffi.CFunc[(F32, F32, F32, F32, F32, F32, U32) -> Unit]
-			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
-			unsafe f.Call(startPos.x, startPos.y, startPos.z, endPos.x, endPos.y, endPos.z, PackColor(color))
-			return
-		}
 		let f = self.drawLine3D
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(startPos, endPos, color)
@@ -1166,14 +1018,6 @@ def Api {
 	}
 
 	pub fun DrawTexture(self, texture: Texture2D, posX: I32, posY: I32, tint: Color) {
-		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
-		if BuildTarget.ARCH == .AArch64 {
-			var texture_copy = texture
-			let f = self.drawTexture as ffi.CFunc[(?*Texture2D, I32, I32, U32) -> Unit]
-			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
-			unsafe f.Call(.Some(&texture_copy), posX, posY, PackColor(tint))
-			return
-		}
 		let f = self.drawTexture
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(texture, posX, posY, tint)
@@ -1192,14 +1036,6 @@ def Api {
 	}
 
 	pub fun DrawTextEx(self, font: Font, text: ?*U8, position: Vector2, fontSize: F32, spacing: F32, tint: Color) {
-		// WORKAROUND(lin): see LIN_ISSUES.md #ISSUE-138 (AAPCS64 scalar/HFA register unpacking).
-		if BuildTarget.ARCH == .AArch64 {
-			var font_copy = font
-			let f = self.drawTextEx as ffi.CFunc[(?*Font, ?*U8, F32, F32, F32, F32, U32) -> Unit]
-			// SAFETY: Exact AAPCS64 lowering matching C ABI in x0..x7/s0..s7.
-			unsafe f.Call(.Some(&font_copy), text, position.x, position.y, fontSize, spacing, PackColor(tint))
-			return
-		}
 		let f = self.drawTextEx
 		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
 		unsafe f.Call(font, text, position, fontSize, spacing, tint)

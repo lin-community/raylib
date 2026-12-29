@@ -21,7 +21,7 @@
 - **零编译期 C 工具链依赖**：通过 `core.ffi` C ABI 绑定与 `std.ffi`/`std.alloc` C 字符串辅助（经由 `dynload` 在 Windows 上使用 `LoadLibraryA`，在 Linux/macOS 上使用 `dlopen`）于运行时动态加载 Raylib 5 共享库。
 - **精确 C ABI 布局**：提供 `@ReprC` 结构体定义：`Vector2`、`Vector3`、`Vector4`/`Quaternion`、`Matrix`、`Color`、`Rectangle`、`Image`、`Texture`/`Texture2D`/`TextureCubemap`、`RenderTexture`/`RenderTexture2D`、`GlyphInfo`、`Font`、`Camera2D`、`Camera3D`/`Camera`、`Wave`、`AudioStream`、`Sound` 与 `Music`。
 - **273 个 Raylib 5.5 动态符号与 RAII 封装（`src/bindings.lin`、`src/api_ext.lin`、`src/wrappers.lin`）**：覆盖 2D/3D 绘制、纹理、RenderTexture、着色器、字体、音频、模型、相机与输入，并提供 9 个托管 RAII 封装（`ManagedTexture`、`ManagedRenderTexture`、`ManagedShader`、`ManagedFont`、`ManagedSound`、`ManagedMusic`、`ManagedModel`、`ManagedCamera2D`、`ManagedCamera3D`）。
-- **ARM64 AAPCS64 参数编组**：内置 `src/raylib_abi.lin` 安全编组辅助并通过 C 侧值断言验证（`aarch64-macos`）。
+- **原生 ARM64 AAPCS64/DarwinPCS 按值 C ABI**：所有 `@ReprC` 结构体与 HFA 参数均直接按值调用（含超 8 浮点寄存器溢栈的 `DrawTexturePro` 与 `DrawModelEx`），并在 `aarch64-macos` 上通过 C 侧逐字段断言验证。
 - **惯用 Lin API**：`Raylib`、`Window`（`defer win.Close()`）、`Audio`（`defer audio.Close()`）、`win.DrawFrame(...)`、自动 C 字符串转换、常用预设颜色（`WHITE()`、`BLACK()`、`RED()`、`RAYWHITE()` 等）以及向量/矩形/相机/矩阵数学工具。
 - **无头 CI 安全**：`IsAvailable()` 与结构化 `LoadError`（`ERR_LIBRARY_NOT_FOUND` / `ERR_SYMBOL_NOT_FOUND`）支持在 CI 与无头环境中优雅检测。
 - **受检初始化与资源加载**：`TryOpenWindow` / `TryOpenAudio`（以及 `Window.OpenWith` / `Audio.OpenWith`）在 `IsWindowReady` / `IsAudioDeviceReady` 失败时返回 `ERR_INIT_FAILED`；`TryLoadTexture` / `TryLoadFont` / `TryLoadSound` / `TryLoadMusicStream` 在资源无效时返回 `ERR_RESOURCE_LOAD_FAILED`，并提供 `Is*Valid` 与 `Empty*` 辅助。
