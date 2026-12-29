@@ -137,7 +137,7 @@ pub const RAYLIB_VERSION_MAJOR: I32 = 5
 pub const RAYLIB_VERSION_MINOR: I32 = 5
 pub const RAYLIB_VERSION_PATCH: I32 = 0
 
-pub type ConfigFlags = I32
+pub alias ConfigFlags = I32
 pub const FLAG_VSYNC_HINT: I32 = 64
 pub const FLAG_FULLSCREEN_MODE: I32 = 2
 pub const FLAG_WINDOW_RESIZABLE: I32 = 4
@@ -155,7 +155,7 @@ pub const FLAG_BORDERLESS_WINDOWED_MODE: I32 = 32768
 pub const FLAG_MSAA_4X_HINT: I32 = 32
 pub const FLAG_INTERLACED_HINT: I32 = 65536
 
-pub type TraceLogLevel = I32
+pub alias TraceLogLevel = I32
 pub const LOG_ALL: I32 = 0
 pub const LOG_TRACE: I32 = 1
 pub const LOG_DEBUG: I32 = 2
@@ -165,7 +165,7 @@ pub const LOG_ERROR: I32 = 5
 pub const LOG_FATAL: I32 = 6
 pub const LOG_NONE: I32 = 7
 
-pub type KeyboardKey = I32
+pub alias KeyboardKey = I32
 pub const KEY_NULL: I32 = 0
 pub const KEY_APOSTROPHE: I32 = 39
 pub const KEY_COMMA: I32 = 44
@@ -250,7 +250,7 @@ pub const KEY_RIGHT_CONTROL: I32 = 345
 pub const KEY_RIGHT_ALT: I32 = 346
 pub const KEY_RIGHT_SUPER: I32 = 347
 
-pub type MouseButton = I32
+pub alias MouseButton = I32
 pub const MOUSE_BUTTON_LEFT: I32 = 0
 pub const MOUSE_BUTTON_RIGHT: I32 = 1
 pub const MOUSE_BUTTON_MIDDLE: I32 = 2
@@ -259,11 +259,11 @@ pub const MOUSE_BUTTON_EXTRA: I32 = 4
 pub const MOUSE_BUTTON_FORWARD: I32 = 5
 pub const MOUSE_BUTTON_BACK: I32 = 6
 
-pub type CameraProjection = I32
+pub alias CameraProjection = I32
 pub const CAMERA_PERSPECTIVE: I32 = 0
 pub const CAMERA_ORTHOGRAPHIC: I32 = 1
 
-pub type CameraMode = I32
+pub alias CameraMode = I32
 pub const CAMERA_CUSTOM: I32 = 0
 pub const CAMERA_FREE: I32 = 1
 pub const CAMERA_ORBITAL: I32 = 2
@@ -397,9 +397,9 @@ pub struct Wave {
 	pub data: ?*ffi.CVoid
 }
 
-pub type rAudioBuffer = ffi.CVoid
+pub alias rAudioBuffer = ffi.CVoid
 
-pub type rAudioProcessor = ffi.CVoid
+pub alias rAudioProcessor = ffi.CVoid
 
 @ReprC
 pub struct AudioStream {
@@ -425,11 +425,11 @@ pub struct Music {
 	pub ctxData: ?*ffi.CVoid
 }
 
-pub type Quaternion = Vector4
-pub type Texture2D = Texture
-pub type TextureCubemap = Texture
-pub type RenderTexture2D = RenderTexture
-pub type Camera = Camera3D
+pub alias Quaternion = Vector4
+pub alias Texture2D = Texture
+pub alias TextureCubemap = Texture
+pub alias RenderTexture2D = RenderTexture
+pub alias Camera = Camera3D
 
 /// Dynamically loaded C API function pointer table.
 pub struct Api {

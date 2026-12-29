@@ -4,7 +4,7 @@ import core.ffi
 
 // --- Pixel Formats ---
 
-pub type PixelFormat = I32
+pub alias PixelFormat = I32
 pub const PIXELFORMAT_UNCOMPRESSED_GRAYSCALE: I32 = 1
 pub const PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA: I32 = 2
 pub const PIXELFORMAT_UNCOMPRESSED_R5G6B5: I32 = 3
@@ -21,7 +21,7 @@ pub const PIXELFORMAT_UNCOMPRESSED_R16G16B16A16: I32 = 13
 
 // --- Texture Filters & Wrap Modes ---
 
-pub type TextureFilter = I32
+pub alias TextureFilter = I32
 pub const TEXTURE_FILTER_POINT: I32 = 0
 pub const TEXTURE_FILTER_BILINEAR: I32 = 1
 pub const TEXTURE_FILTER_TRILINEAR: I32 = 2
@@ -29,7 +29,7 @@ pub const TEXTURE_FILTER_ANISOTROPIC_4X: I32 = 3
 pub const TEXTURE_FILTER_ANISOTROPIC_8X: I32 = 4
 pub const TEXTURE_FILTER_ANISOTROPIC_16X: I32 = 5
 
-pub type TextureWrap = I32
+pub alias TextureWrap = I32
 pub const TEXTURE_WRAP_REPEAT: I32 = 0
 pub const TEXTURE_WRAP_CLAMP: I32 = 1
 pub const TEXTURE_WRAP_MIRROR_REPEAT: I32 = 2
@@ -37,7 +37,7 @@ pub const TEXTURE_WRAP_MIRROR_CLAMP: I32 = 3
 
 // --- Blend Modes ---
 
-pub type BlendMode = I32
+pub alias BlendMode = I32
 pub const BLEND_ALPHA: I32 = 0
 pub const BLEND_ADDITIVE: I32 = 1
 pub const BLEND_MULTIPLIED: I32 = 2
@@ -49,7 +49,7 @@ pub const BLEND_CUSTOM_SEPARATE: I32 = 7
 
 // --- Mouse Cursors ---
 
-pub type MouseCursor = I32
+pub alias MouseCursor = I32
 pub const MOUSE_CURSOR_DEFAULT: I32 = 0
 pub const MOUSE_CURSOR_ARROW: I32 = 1
 pub const MOUSE_CURSOR_IBEAM: I32 = 2
@@ -64,7 +64,7 @@ pub const MOUSE_CURSOR_NOT_ALLOWED: I32 = 10
 
 // --- Gamepad Buttons & Axes ---
 
-pub type GamepadButton = I32
+pub alias GamepadButton = I32
 pub const GAMEPAD_BUTTON_UNKNOWN: I32 = 0
 pub const GAMEPAD_BUTTON_LEFT_FACE_UP: I32 = 1
 pub const GAMEPAD_BUTTON_LEFT_FACE_RIGHT: I32 = 2
@@ -84,7 +84,7 @@ pub const GAMEPAD_BUTTON_MIDDLE_RIGHT: I32 = 15
 pub const GAMEPAD_BUTTON_LEFT_THUMB: I32 = 16
 pub const GAMEPAD_BUTTON_RIGHT_THUMB: I32 = 17
 
-pub type GamepadAxis = I32
+pub alias GamepadAxis = I32
 pub const GAMEPAD_AXIS_LEFT_X: I32 = 0
 pub const GAMEPAD_AXIS_LEFT_Y: I32 = 1
 pub const GAMEPAD_AXIS_RIGHT_X: I32 = 2
@@ -94,7 +94,7 @@ pub const GAMEPAD_AXIS_RIGHT_TRIGGER: I32 = 5
 
 // --- Gestures ---
 
-pub type Gesture = I32
+pub alias Gesture = I32
 pub const GESTURE_NONE: I32 = 0
 pub const GESTURE_TAP: I32 = 1
 pub const GESTURE_DOUBLETAP: I32 = 2
@@ -109,7 +109,7 @@ pub const GESTURE_PINCH_OUT: I32 = 512
 
 // --- Shader Locations & Uniform Types ---
 
-pub type ShaderLocationIndex = I32
+pub alias ShaderLocationIndex = I32
 pub const SHADER_LOC_VERTEX_POSITION: I32 = 0
 pub const SHADER_LOC_VERTEX_TEXCOORD01: I32 = 1
 pub const SHADER_LOC_VERTEX_TEXCOORD02: I32 = 2
@@ -137,7 +137,7 @@ pub const SHADER_LOC_MAP_IRRADIANCE: I32 = 23
 pub const SHADER_LOC_MAP_PREFILTER: I32 = 24
 pub const SHADER_LOC_MAP_BRDF: I32 = 25
 
-pub type ShaderUniformDataType = I32
+pub alias ShaderUniformDataType = I32
 pub const SHADER_UNIFORM_FLOAT: I32 = 0
 pub const SHADER_UNIFORM_VEC2: I32 = 1
 pub const SHADER_UNIFORM_VEC3: I32 = 2
@@ -150,7 +150,7 @@ pub const SHADER_UNIFORM_SAMPLER2D: I32 = 8
 
 // --- Material Map Indices ---
 
-pub type MaterialMapIndex = I32
+pub alias MaterialMapIndex = I32
 pub const MATERIAL_MAP_ALBEDO: I32 = 0
 pub const MATERIAL_MAP_METALNESS: I32 = 1
 pub const MATERIAL_MAP_NORMAL: I32 = 2
@@ -165,7 +165,7 @@ pub const MATERIAL_MAP_BRDF: I32 = 10
 
 // --- NPatch Layouts ---
 
-pub type NPatchLayout = I32
+pub alias NPatchLayout = I32
 pub const NPATCH_NINE_PATCH: I32 = 0
 pub const NPATCH_THREE_PATCH_VERTICAL: I32 = 1
 pub const NPATCH_THREE_PATCH_HORIZONTAL: I32 = 2
