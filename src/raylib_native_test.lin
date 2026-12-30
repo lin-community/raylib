@@ -1,0 +1,285 @@
+@file:When(BuildTarget.IS_TEST)
+
+import core.alloc
+import std.os
+import std.testing
+
+@Test
+fun TestNativeRaylib55EndToEnd(t: ^testing.Test) {
+	let path = os.LookupEnv("LIN_RAYLIB_LIB") ?? ""
+	if path == "" {
+		t.Skip("set LIN_RAYLIB_LIB to run native Raylib 5.5 FFI suite")
+		return
+	}
+	let rl = match Raylib.LoadFrom(path) {
+		.Ok(v) => v
+		.Err(e) => {
+			t.Fail("Raylib.LoadFrom failed: " + e.ToString())
+			return
+		}
+	}
+	let api = rl.Api()
+	if DynSym(api.Handle(), "_TestGetLastColor") == .None {
+		t.Skip("real native raylib library loaded without mock test harness; runtime load verified by TestConfiguredRuntime")
+		return
+	}
+
+	// 1. Window, monitor, cursor, clipboard, DPI
+	rl.SetConfigFlags(FLAG_WINDOW_HIGHDPI as U32)
+	let win = match rl.TryOpenWindow(800, 600, "Lin Raylib 5.5 Test") {
+		.Ok(w) => w
+		.Err(e) => {
+			t.Fail("TryOpenWindow failed: " + e.ToString())
+			return
+		}
+	}
+	defer {
+		win.Close()
+		win.Close() // idempotent double-close
+	}
+	t.Assert(win.IsReady())
+	t.Equal(win.Width(), 800)
+	t.Equal(win.Height(), 600)
+	t.Equal(api.GetRenderWidth(), 1600)
+	t.Equal(api.GetRenderHeight(), 1200)
+	let dpi = api.GetWindowScaleDPI()
+	t.Assert(ApproxEq(dpi.x, 2.0, 0.001))
+	t.Assert(ApproxEq(dpi.y, 2.0, 0.001))
+	t.Equal(api.GetMonitorCount(), 2)
+	t.Equal(rl.MonitorName(0), "Primary Monitor")
+	t.Equal(api.GetMonitorWidth(1), 2560)
+	t.Equal(api.GetMonitorRefreshRate(1), 120)
+	t.Assert(rl.SetClipboardText("lin-raylib-clipboard").IsOk())
+	t.Equal(rl.ClipboardText(), "lin-raylib-clipboard")
+	api.HideCursor()
+	t.Assert(api.IsCursorHidden())
+	api.ShowCursor()
+	t.Assert(!api.IsCursorHidden())
+	api.ToggleFullscreen()
+	t.Assert(api.IsWindowFullscreen())
+	api.ToggleFullscreen()
+	t.Assert(!api.IsWindowFullscreen())
+
+	// 2. Input (keyboard, mouse, touch, gamepad, gestures)
+	t.Assert(api.IsKeyPressed(KEY_SPACE))
+	t.Assert(api.IsKeyDown(KEY_A))
+	t.Equal(api.GetCharPressed(), 65)
+	api.SetMousePosition(120, 240)
+	let mp = api.GetMousePosition()
+	t.Assert(ApproxEq(mp.x, 120.0, 0.001))
+	t.Assert(ApproxEq(mp.y, 240.0, 0.001))
+	let wheel = api.GetMouseWheelMoveV()
+	t.Assert(ApproxEq(wheel.y, 1.5, 0.001))
+	t.Equal(api.GetTouchPointCount(), 2)
+	t.Assert(api.IsGamepadAvailable(0))
+	t.Equal(rl.GamepadName(0), "Lin Mock Pad")
+	t.Assert(ApproxEq(api.GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X), 0.75, 0.001))
+	t.Assert(api.IsGestureDetected(GESTURE_TAP as U32))
+
+	// 3. 2D shapes, collisions & Camera2D transforms
+	let r1 = Rect(0.0, 0.0, 100.0, 100.0)
+	let r2 = Rect(50.0, 25.0, 100.0, 100.0)
+	t.Assert(api.CheckCollisionRecs(r1, r2))
+	let ov = api.GetCollisionRec(r1, r2)
+	t.Assert(ApproxEq(ov.x, 50.0, 0.001))
+	t.Assert(ApproxEq(ov.y, 25.0, 0.001))
+	t.Assert(ApproxEq(ov.width, 50.0, 0.001))
+	t.Assert(ApproxEq(ov.height, 75.0, 0.001))
+	t.Assert(api.CheckCollisionPointCircle(Vec2(3.0, 4.0), Vec2Zero(), 5.0))
+	let cam2d = ManagedCamera2D.New(Vec2(400.0, 300.0), Vec2(10.0, 20.0), 0.0, 2.0)
+	let scr = cam2d.WorldToScreen(rl, Vec2(15.0, 25.0))
+	t.Assert(ApproxEq(scr.x, 410.0, 0.001))
+	t.Assert(ApproxEq(scr.y, 310.0, 0.001))
+	let back = cam2d.ScreenToWorld(rl, scr)
+	t.Assert(ApproxEq(back.x, 15.0, 0.001))
+	t.Assert(ApproxEq(back.y, 25.0, 0.001))
+
+	// 4. Image, ManagedTexture, ManagedRenderTexture, color helpers
+	let img = api.GenImageChecked(64, 32, 8, 8, WHITE(), BLACK())
+	t.Assert(api.IsImageValid(img))
+	let tex = match ManagedTexture.FromImage(rl, img) {
+		.Ok(v) => v
+		.Err(e) => {
+			t.Fail("ManagedTexture.FromImage failed: " + e.ToString())
+			return
+		}
+	}
+	defer {
+		tex.Unload()
+		tex.Unload()
+	}
+	t.Assert(tex.IsValid())
+	t.Equal(tex.Width(), 64)
+	t.Equal(tex.Height(), 32)
+	api.UnloadImage(img)
+	let rt = match ManagedRenderTexture.Load(rl, 320, 240) {
+		.Ok(v) => v
+		.Err(e) => {
+			t.Fail("ManagedRenderTexture.Load failed: " + e.ToString())
+			return
+		}
+	}
+	defer rt.Close()
+	t.Assert(rt.IsValid())
+	rt.WithMode { r =>
+		r.WithScissor(0, 0, 100, 100) { r2 =>
+			r2.WithBlendMode(BLEND_ADDITIVE) { r3 =>
+				tex.Draw(0, 0, WHITE())
+				r3.ClearBackground(BLACK())
+			}
+		}
+	}
+	let packed = api.ColorToInt(Rgba(0x12, 0x34, 0x56, 0xFF))
+	t.Equal(packed, 0x123456FF)
+	let faded = api.Fade(WHITE(), 0.5)
+	t.Assert(faded.a >= 127 && faded.a <= 128)
+
+	// 5. Font & Text measurement
+	let font = ManagedFont.Default(rl)
+	defer font.Close()
+	t.Assert(font.IsValid())
+	match rl.MeasureText("Hello", 20) {
+		.Ok(w) => t.Equal(w, 50)
+		.Err(e) => t.Fail(e.ToString())
+	}
+	match font.MeasureText("ABCD", 16.0, 2.0) {
+		.Ok(sz) => {
+			t.Assert(ApproxEq(sz.x, 40.0, 0.001))
+			t.Assert(ApproxEq(sz.y, 16.0, 0.001))
+		}
+		.Err(e) => t.Fail(e.ToString())
+	}
+
+	// 6. 3D Camera, Mesh, Model, Shader, Ray collisions
+	let cam3d = ManagedCamera3D.Perspective(Vec3(0.0, 0.0, 10.0), Vec3Zero(), 45.0)
+	let ray = Ray{ position: Vec3(0.0, 0.0, 10.0); direction: Vec3(0.0, 0.0, -1.0) }
+	let hitSphere = api.GetRayCollisionSphere(ray, Vec3Zero(), 2.0)
+	t.Assert(hitSphere.hit)
+	t.Assert(ApproxEq(hitSphere.distance, 8.0, 0.001))
+	let bbox = BoundingBox{ min: Vec3(-1.0, -1.0, -1.0); max: Vec3(1.0, 1.0, 1.0) }
+	let hitBox = api.GetRayCollisionBox(ray, bbox)
+	t.Assert(hitBox.hit)
+	t.Assert(ApproxEq(hitBox.distance, 9.0, 0.001))
+	t.Assert(api.CheckCollisionSpheres(Vec3Zero(), 1.0, Vec3(1.5, 0.0, 0.0), 1.0))
+
+	let mesh = api.GenMeshCube(2.0, 2.0, 2.0)
+	let model = match ManagedModel.FromMesh(rl, mesh) {
+		.Ok(v) => v
+		.Err(e) => {
+			t.Fail("ManagedModel.FromMesh failed: " + e.ToString())
+			return
+		}
+	}
+	defer model.Close()
+	t.Assert(model.IsValid())
+	cam3d.WithMode(rl) { _ => model.Draw(Vec3Zero(), 1.0, WHITE()) }
+	let sh = match ManagedShader.LoadFromMemory(rl, "void main(){}", "void main(){}") {
+		.Ok(v) => v
+		.Err(e) => {
+			t.Fail("ManagedShader.LoadFromMemory failed: " + e.ToString())
+			return
+		}
+	}
+	defer sh.Close()
+	t.Assert(sh.IsValid())
+	match sh.Location("uTime") {
+		.Ok(loc) => t.Equal(loc, 7)
+		.Err(e) => t.Fail(e.ToString())
+	}
+	sh.WithMode { _ =>
+		sh.SetMatrix(0, MatrixIdentity())
+		sh.SetTexture(1, tex.Raw())
+	}
+
+	// 7. Audio device, Wave, ManagedSound, ManagedMusic, AudioStream
+	let audio = match rl.TryOpenAudio() {
+		.Ok(a) => a
+		.Err(e) => {
+			t.Fail("TryOpenAudio failed: " + e.ToString())
+			return
+		}
+	}
+	defer audio.Close()
+	t.Assert(audio.IsReady())
+	api.SetMasterVolume(0.75)
+	t.Assert(ApproxEq(api.GetMasterVolume(), 0.75, 0.001))
+
+	let wave = api.LoadWave(.None)
+	t.Assert(api.IsWaveValid(wave))
+	let snd = match ManagedSound.FromWave(rl, wave) {
+		.Ok(v) => v
+		.Err(e) => {
+			t.Fail("ManagedSound.FromWave failed: " + e.ToString())
+			return
+		}
+	}
+	defer snd.Close()
+	api.UnloadWave(wave)
+	t.Assert(snd.IsValid())
+	snd.Play()
+	t.Assert(snd.IsPlaying())
+	snd.Pause()
+	t.Assert(!snd.IsPlaying())
+	snd.Resume()
+	t.Assert(snd.IsPlaying())
+	snd.Stop()
+	t.Assert(!snd.IsPlaying())
+
+	let music = match ManagedMusic.Load(rl, "theme.ogg") {
+		.Ok(v) => v
+		.Err(e) => {
+			t.Fail("ManagedMusic.Load failed: " + e.ToString())
+			return
+		}
+	}
+	defer music.Close()
+	t.Assert(music.IsValid())
+	music.Play()
+	t.Assert(music.IsPlaying())
+	music.Seek(3.5)
+	music.Update()
+	t.Assert(ApproxEq(music.TimePlayed(), 4.0, 0.001))
+	t.Assert(ApproxEq(music.TimeLength(), 10.0, 0.001))
+	music.Stop()
+
+	let stream = api.LoadAudioStream(48000, 16, 2)
+	t.Assert(api.IsAudioStreamValid(stream))
+	api.PlayAudioStream(stream)
+	api.SetAudioStreamVolume(stream, 0.5)
+	api.StopAudioStream(stream)
+	api.UnloadAudioStream(stream)
+
+	VerifyNativeRaylibFields(t, api, sh, tex, font, cam2d, cam3d, model)
+}
+
+@Test
+fun TestCStringNulGuardsFailClosed(t: ^testing.Test) {
+	match RequireCString("hello", "text") {
+		.Ok(p) => {
+			// SAFETY: `p` was allocated by `sffi.ToCString` via `RequireCString`.
+			unsafe alloc.Free(p)
+		}
+		.Err(e) => t.Fail("valid C string rejected: " + e.ToString())
+	}
+	match RequireCString("bad\0text", "text") {
+		.Ok(p) => {
+			unsafe alloc.Free(p)
+			t.Fail("NUL text must fail closed")
+		}
+		.Err(e) => t.Equal(e.code, ERR_INVALID_ARGUMENT)
+	}
+	match RequirePathCString("", "path") {
+		.Ok(p) => {
+			unsafe alloc.Free(p)
+			t.Fail("empty path must fail closed")
+		}
+		.Err(e) => t.Equal(e.code, ERR_INVALID_ARGUMENT)
+	}
+	match RequirePathCString("a\0b.png", "path") {
+		.Ok(p) => {
+			unsafe alloc.Free(p)
+			t.Fail("NUL path must fail closed")
+		}
+		.Err(e) => t.Equal(e.code, ERR_INVALID_ARGUMENT)
+	}
+}

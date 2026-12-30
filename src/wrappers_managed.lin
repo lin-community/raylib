@@ -1,0 +1,374 @@
+//! Managed audio, 3D model, and camera resources for raylib.
+
+import core.alloc
+
+def ManagedSound {
+	pub fun Load(rl: Raylib, fileName: String) -> ManagedSound ! LoadError {
+		let snd = try rl.TryLoadSound(fileName)
+		.Ok(ManagedSound{
+			state: box ManagedSoundState{ api: rl.Api(); raw: snd; closed: false }
+		})
+	}
+
+	pub fun FromWave(rl: Raylib, wave: Wave) -> ManagedSound ! LoadError {
+		let api = rl.Api()
+		let snd = api.LoadSoundFromWave(wave)
+		if !api.IsSoundValid(snd) {
+			return .Err(LoadError.New(ERR_RESOURCE_LOAD_FAILED, "LoadSoundFromWave failed"))
+		}
+		.Ok(ManagedSound{ state: box ManagedSoundState{ api: api; raw: snd; closed: false } })
+	}
+
+	pub fun Raw(self) -> Sound {
+		self.state.raw
+	}
+
+	pub fun IsClosed(self) -> Bool {
+		self.state.closed
+	}
+
+	pub fun IsValid(self) -> Bool {
+		!self.state.closed && self.state.api.IsSoundValid(self.state.raw)
+	}
+
+	pub fun Play(self) {
+		if !self.state.closed {
+			self.state.api.PlaySound(self.state.raw)
+		}
+	}
+
+	pub fun Stop(self) {
+		if !self.state.closed {
+			self.state.api.StopSound(self.state.raw)
+		}
+	}
+
+	pub fun Pause(self) {
+		if !self.state.closed {
+			self.state.api.PauseSound(self.state.raw)
+		}
+	}
+
+	pub fun Resume(self) {
+		if !self.state.closed {
+			self.state.api.ResumeSound(self.state.raw)
+		}
+	}
+
+	pub fun IsPlaying(self) -> Bool {
+		!self.state.closed && self.state.api.IsSoundPlaying(self.state.raw)
+	}
+
+	pub fun SetVolume(self, volume: F32) {
+		if !self.state.closed {
+			self.state.api.SetSoundVolume(self.state.raw, volume)
+		}
+	}
+
+	pub fun SetPitch(self, pitch: F32) {
+		if !self.state.closed {
+			self.state.api.SetSoundPitch(self.state.raw, pitch)
+		}
+	}
+
+	pub fun SetPan(self, pan: F32) {
+		if !self.state.closed {
+			self.state.api.SetSoundPan(self.state.raw, pan)
+		}
+	}
+
+	pub fun Unload(self) {
+		if self.state.closed {
+			return
+		}
+		self.state.closed = true
+		self.state.api.UnloadSound(self.state.raw)
+	}
+
+	pub fun Close(self) {
+		self.Unload()
+	}
+}
+
+struct ManagedMusicState {
+	api: ^Api
+	raw: Music
+	closed: Bool
+}
+
+/// Scoped `Music` stream wrapper with idempotent `Unload()` / `Close()`.
+pub struct ManagedMusic {
+	state: ^ManagedMusicState
+}
+
+def ManagedMusic {
+	pub fun Load(rl: Raylib, fileName: String) -> ManagedMusic ! LoadError {
+		let music = try rl.TryLoadMusicStream(fileName)
+		.Ok(ManagedMusic{
+			state: box ManagedMusicState{ api: rl.Api(); raw: music; closed: false }
+		})
+	}
+
+	pub fun Raw(self) -> Music {
+		self.state.raw
+	}
+
+	pub fun IsClosed(self) -> Bool {
+		self.state.closed
+	}
+
+	pub fun IsValid(self) -> Bool {
+		!self.state.closed && self.state.api.IsMusicValid(self.state.raw)
+	}
+
+	pub fun Play(self) {
+		if !self.state.closed {
+			self.state.api.PlayMusicStream(self.state.raw)
+		}
+	}
+
+	pub fun Stop(self) {
+		if !self.state.closed {
+			self.state.api.StopMusicStream(self.state.raw)
+		}
+	}
+
+	pub fun Pause(self) {
+		if !self.state.closed {
+			self.state.api.PauseMusicStream(self.state.raw)
+		}
+	}
+
+	pub fun Resume(self) {
+		if !self.state.closed {
+			self.state.api.ResumeMusicStream(self.state.raw)
+		}
+	}
+
+	pub fun Update(self) {
+		if !self.state.closed {
+			self.state.api.UpdateMusicStream(self.state.raw)
+		}
+	}
+
+	pub fun Seek(self, position: F32) {
+		if !self.state.closed {
+			self.state.api.SeekMusicStream(self.state.raw, position)
+		}
+	}
+
+	pub fun IsPlaying(self) -> Bool {
+		!self.state.closed && self.state.api.IsMusicStreamPlaying(self.state.raw)
+	}
+
+	pub fun TimeLength(self) -> F32 {
+		if self.state.closed {
+			return 0.0
+		}
+		self.state.api.GetMusicTimeLength(self.state.raw)
+	}
+
+	pub fun TimePlayed(self) -> F32 {
+		if self.state.closed {
+			return 0.0
+		}
+		self.state.api.GetMusicTimePlayed(self.state.raw)
+	}
+
+	pub fun SetVolume(self, volume: F32) {
+		if !self.state.closed {
+			self.state.api.SetMusicVolume(self.state.raw, volume)
+		}
+	}
+
+	pub fun SetPitch(self, pitch: F32) {
+		if !self.state.closed {
+			self.state.api.SetMusicPitch(self.state.raw, pitch)
+		}
+	}
+
+	pub fun SetPan(self, pan: F32) {
+		if !self.state.closed {
+			self.state.api.SetMusicPan(self.state.raw, pan)
+		}
+	}
+
+	pub fun Unload(self) {
+		if self.state.closed {
+			return
+		}
+		self.state.closed = true
+		self.state.api.UnloadMusicStream(self.state.raw)
+	}
+
+	pub fun Close(self) {
+		self.Unload()
+	}
+}
+
+struct ManagedModelState {
+	api: ^Api
+	raw: Model
+	closed: Bool
+}
+
+/// Scoped `Model` wrapper with idempotent `Unload()` / `Close()`.
+pub struct ManagedModel {
+	state: ^ManagedModelState
+}
+
+def ManagedModel {
+	pub fun Load(rl: Raylib, fileName: String) -> ManagedModel ! LoadError {
+		let cname = try RequirePathCString(fileName, "model fileName")
+		defer {
+			// SAFETY: cname was allocated by sffi.ToCString and is freed once after C call.
+			unsafe alloc.Free(cname)
+		}
+		let api = rl.Api()
+		let model = api.LoadModel(.Some(cname))
+		if !api.IsModelValid(model) {
+			return .Err(LoadError.New(ERR_RESOURCE_LOAD_FAILED, "LoadModel failed: " + fileName))
+		}
+		.Ok(ManagedModel{ state: box ManagedModelState{ api: api; raw: model; closed: false } })
+	}
+
+	pub fun FromMesh(rl: Raylib, mesh: Mesh) -> ManagedModel ! LoadError {
+		let api = rl.Api()
+		let model = api.LoadModelFromMesh(mesh)
+		if !api.IsModelValid(model) {
+			return .Err(LoadError.New(ERR_RESOURCE_LOAD_FAILED, "LoadModelFromMesh failed"))
+		}
+		.Ok(ManagedModel{ state: box ManagedModelState{ api: api; raw: model; closed: false } })
+	}
+
+	pub fun Raw(self) -> Model {
+		self.state.raw
+	}
+
+	pub fun IsClosed(self) -> Bool {
+		self.state.closed
+	}
+
+	pub fun IsValid(self) -> Bool {
+		!self.state.closed && self.state.api.IsModelValid(self.state.raw)
+	}
+
+	pub fun BoundingBox(self) -> BoundingBox {
+		self.state.api.GetModelBoundingBox(self.state.raw)
+	}
+
+	pub fun Draw(self, position: Vector3, scale: F32, tint: Color) {
+		if !self.state.closed {
+			self.state.api.DrawModel(self.state.raw, position, scale, tint)
+		}
+	}
+
+	pub fun DrawEx(self, position: Vector3, rotationAxis: Vector3, rotationAngle: F32, scale: Vector3, tint: Color) {
+		if !self.state.closed {
+			self.state.api.DrawModelEx(self.state.raw, position, rotationAxis, rotationAngle, scale, tint)
+		}
+	}
+
+	pub fun DrawWires(self, position: Vector3, scale: F32, tint: Color) {
+		if !self.state.closed {
+			self.state.api.DrawModelWires(self.state.raw, position, scale, tint)
+		}
+	}
+
+	pub fun Unload(self) {
+		if self.state.closed {
+			return
+		}
+		self.state.closed = true
+		self.state.api.UnloadModel(self.state.raw)
+	}
+
+	pub fun Close(self) {
+		self.Unload()
+	}
+}
+
+/// Idiomatic `Camera2D` context wrapper with coordinate transforms and scoped rendering.
+pub struct ManagedCamera2D {
+	pub raw: Camera2D
+}
+
+def ManagedCamera2D {
+	pub fun New(offset: Vector2, target: Vector2, rotation: F32, zoom: F32) -> ManagedCamera2D {
+		ManagedCamera2D{
+			raw: Camera2D{
+				offset: offset
+				target: target
+				rotation: rotation
+				zoom: zoom
+			}
+		}
+	}
+
+	pub fun Default(offset: Vector2, target: Vector2) -> ManagedCamera2D {
+		ManagedCamera2D{ raw: DefaultCamera2D(offset, target) }
+	}
+
+	pub fun Raw(self) -> Camera2D {
+		self.raw
+	}
+
+	pub fun WorldToScreen(self, rl: Raylib, position: Vector2) -> Vector2 {
+		rl.Api().GetWorldToScreen2D(position, self.raw)
+	}
+
+	pub fun ScreenToWorld(self, rl: Raylib, position: Vector2) -> Vector2 {
+		rl.Api().GetScreenToWorld2D(position, self.raw)
+	}
+
+	pub fun Matrix(self, rl: Raylib) -> Matrix {
+		rl.Api().GetCameraMatrix2D(self.raw)
+	}
+
+	pub fun WithMode(self, rl: Raylib, drawFn: (Raylib) -> Unit) {
+		rl.WithCamera2D(self.raw, drawFn)
+	}
+}
+
+/// Idiomatic `Camera3D` context wrapper with ray projection, mode update, and scoped rendering.
+pub struct ManagedCamera3D {
+	pub raw: Camera3D
+}
+
+def ManagedCamera3D {
+	pub fun Perspective(position: Vector3, target: Vector3, fovy: F32) -> ManagedCamera3D {
+		ManagedCamera3D{ raw: DefaultCamera3D(position, target, fovy) }
+	}
+
+	pub fun Orthographic(position: Vector3, target: Vector3, fovy: F32) -> ManagedCamera3D {
+		ManagedCamera3D{
+			raw: Camera3D{
+				position: position
+				target: target
+				up: Vec3(0.0, 1.0, 0.0)
+				fovy: fovy
+				projection: CAMERA_ORTHOGRAPHIC
+			}
+		}
+	}
+
+	pub fun Raw(self) -> Camera3D {
+		self.raw
+	}
+
+	pub fun WorldToScreen(self, rl: Raylib, position: Vector3) -> Vector2 {
+		rl.Api().GetWorldToScreen(position, self.raw)
+	}
+
+	pub fun ScreenToWorldRay(self, rl: Raylib, position: Vector2) -> Ray {
+		rl.Api().GetScreenToWorldRay(position, self.raw)
+	}
+
+	pub fun Matrix(self, rl: Raylib) -> Matrix {
+		rl.Api().GetCameraMatrix(self.raw)
+	}
+
+	pub fun WithMode(self, rl: Raylib, drawFn: (Raylib) -> Unit) {
+		rl.WithCamera3D(self.raw, drawFn)
+	}
+}

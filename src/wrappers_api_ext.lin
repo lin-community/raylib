@@ -1,0 +1,477 @@
+//! Extended raylib `Api` method wrappers (part 3).
+
+import core.ffi
+
+def Api {
+	pub fun UpdateCamera(self, camera: ?*Camera3D, mode: I32) {
+		let f = self.models3dExt.updateCamera
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(camera, mode)
+	}
+
+	pub fun GetCameraMatrix(self, camera: Camera3D) -> Matrix {
+		let f = self.models3dExt.getCameraMatrix
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(camera)
+	}
+
+	pub fun GetWorldToScreen(self, position: Vector3, camera: Camera3D) -> Vector2 {
+		let f = self.models3dExt.getWorldToScreen
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(position, camera)
+	}
+
+	pub fun GetScreenToWorldRay(self, position: Vector2, camera: Camera3D) -> Ray {
+		let f = self.models3dExt.getScreenToWorldRay
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(position, camera)
+	}
+
+	pub fun DrawCubeV(self, position: Vector3, size: Vector3, color: Color) {
+		let f = self.models3dExt.drawCubeV
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(position, size, color)
+	}
+
+	pub fun DrawCubeWires(self, position: Vector3, width: F32, height: F32, length: F32, color: Color) {
+		let f = self.models3dExt.drawCubeWires
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(position, width, height, length, color)
+	}
+
+	pub fun DrawSphereEx(self, centerPos: Vector3, radius: F32, rings: I32, slices: I32, color: Color) {
+		let f = self.models3dExt.drawSphereEx
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(centerPos, radius, rings, slices, color)
+	}
+
+	pub fun DrawSphereWires(self, centerPos: Vector3, radius: F32, rings: I32, slices: I32, color: Color) {
+		let f = self.models3dExt.drawSphereWires
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(centerPos, radius, rings, slices, color)
+	}
+
+	pub fun DrawCylinder(
+		self,
+		position: Vector3,
+		radiusTop: F32,
+		radiusBottom: F32,
+		height: F32,
+		slices: I32,
+		color: Color,
+	) {
+		let f = self.models3dExt.drawCylinder
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(position, radiusTop, radiusBottom, height, slices, color)
+	}
+
+	pub fun DrawCylinderWires(
+		self,
+		position: Vector3,
+		radiusTop: F32,
+		radiusBottom: F32,
+		height: F32,
+		slices: I32,
+		color: Color,
+	) {
+		let f = self.models3dExt.drawCylinderWires
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(position, radiusTop, radiusBottom, height, slices, color)
+	}
+
+	pub fun DrawPlane(self, centerPos: Vector3, size: Vector2, color: Color) {
+		let f = self.models3dExt.drawPlane
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(centerPos, size, color)
+	}
+
+	pub fun DrawRay(self, ray: Ray, color: Color) {
+		let f = self.models3dExt.drawRay
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(ray, color)
+	}
+
+	pub fun DrawBoundingBox(self, bbox: BoundingBox, color: Color) {
+		let f = self.models3dExt.drawBoundingBox
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(bbox, color)
+	}
+
+	pub fun LoadModel(self, fileName: ?*U8) -> Model {
+		let f = self.models3dExt.loadModel
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(fileName)
+	}
+
+	pub fun LoadModelFromMesh(self, mesh: Mesh) -> Model {
+		let f = self.models3dExt.loadModelFromMesh
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(mesh)
+	}
+
+	pub fun UnloadModel(self, model: Model) {
+		let f = self.models3dExt.unloadModel
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(model)
+	}
+
+	pub fun IsModelValid(self, model: Model) -> Bool {
+		let f = self.models3dExt.isModelValid
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(model)
+	}
+
+	pub fun DrawModel(self, model: Model, position: Vector3, scale: F32, tint: Color) {
+		let f = self.models3dExt.drawModel
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(model, position, scale, tint)
+	}
+
+	pub fun DrawModelEx(
+		self,
+		model: Model,
+		position: Vector3,
+		rotationAxis: Vector3,
+		rotationAngle: F32,
+		scale: Vector3,
+		tint: Color,
+	) {
+		let f = self.models3dExt.drawModelEx
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(model, position, rotationAxis, rotationAngle, scale, tint)
+	}
+
+	pub fun DrawModelWires(self, model: Model, position: Vector3, scale: F32, tint: Color) {
+		let f = self.models3dExt.drawModelWires
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(model, position, scale, tint)
+	}
+
+	pub fun GetModelBoundingBox(self, model: Model) -> BoundingBox {
+		let f = self.models3dExt.getModelBoundingBox
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(model)
+	}
+
+	pub fun GenMeshCube(self, width: F32, height: F32, length: F32) -> Mesh {
+		let f = self.models3dExt.genMeshCube
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(width, height, length)
+	}
+
+	pub fun GenMeshSphere(self, radius: F32, rings: I32, slices: I32) -> Mesh {
+		let f = self.models3dExt.genMeshSphere
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(radius, rings, slices)
+	}
+
+	pub fun GenMeshPlane(self, width: F32, length: F32, resX: I32, resZ: I32) -> Mesh {
+		let f = self.models3dExt.genMeshPlane
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(width, length, resX, resZ)
+	}
+
+	pub fun GenMeshCylinder(self, radius: F32, height: F32, slices: I32) -> Mesh {
+		let f = self.models3dExt.genMeshCylinder
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(radius, height, slices)
+	}
+
+	pub fun UnloadMesh(self, mesh: Mesh) {
+		let f = self.models3dExt.unloadMesh
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(mesh)
+	}
+
+	pub fun GetMeshBoundingBox(self, mesh: Mesh) -> BoundingBox {
+		let f = self.models3dExt.getMeshBoundingBox
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(mesh)
+	}
+
+	pub fun LoadMaterialDefault(self) -> Material {
+		let f = self.models3dExt.loadMaterialDefault
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call()
+	}
+
+	pub fun UnloadMaterial(self, material: Material) {
+		let f = self.models3dExt.unloadMaterial
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(material)
+	}
+
+	pub fun LoadShader(self, vsFileName: ?*U8, fsFileName: ?*U8) -> Shader {
+		let f = self.models3dExt.loadShader
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(vsFileName, fsFileName)
+	}
+
+	pub fun LoadShaderFromMemory(self, vsCode: ?*U8, fsCode: ?*U8) -> Shader {
+		let f = self.models3dExt.loadShaderFromMemory
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(vsCode, fsCode)
+	}
+
+	pub fun UnloadShader(self, shader: Shader) {
+		let f = self.models3dExt.unloadShader
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(shader)
+	}
+
+	pub fun IsShaderValid(self, shader: Shader) -> Bool {
+		let f = self.models3dExt.isShaderValid
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(shader)
+	}
+
+	pub fun GetShaderLocation(self, shader: Shader, uniformName: ?*U8) -> I32 {
+		let f = self.models3dExt.getShaderLocation
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(shader, uniformName)
+	}
+
+	pub fun SetShaderValue(self, shader: Shader, locIndex: I32, value: ?*ffi.CVoid, uniformType: I32) {
+		let f = self.models3dExt.setShaderValue
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(shader, locIndex, value, uniformType)
+	}
+
+	pub fun SetShaderValueMatrix(self, shader: Shader, locIndex: I32, mat: Matrix) {
+		let f = self.models3dExt.setShaderValueMatrix
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(shader, locIndex, mat)
+	}
+
+	pub fun SetShaderValueTexture(self, shader: Shader, locIndex: I32, texture: Texture2D) {
+		let f = self.models3dExt.setShaderValueTexture
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(shader, locIndex, texture)
+	}
+
+	pub fun GetRayCollisionSphere(self, ray: Ray, center: Vector3, radius: F32) -> RayCollision {
+		let f = self.models3dExt.getRayCollisionSphere
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(ray, center, radius)
+	}
+
+	pub fun GetRayCollisionBox(self, ray: Ray, bbox: BoundingBox) -> RayCollision {
+		let f = self.models3dExt.getRayCollisionBox
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(ray, bbox)
+	}
+
+	pub fun CheckCollisionBoxes(self, box1: BoundingBox, box2: BoundingBox) -> Bool {
+		let f = self.models3dExt.checkCollisionBoxes
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(box1, box2)
+	}
+
+	pub fun CheckCollisionSpheres(self, center1: Vector3, radius1: F32, center2: Vector3, radius2: F32) -> Bool {
+		let f = self.models3dExt.checkCollisionSpheres
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(center1, radius1, center2, radius2)
+	}
+
+	// --- Audio: Device, Wave, Sound, Music, AudioStream ---
+
+	pub fun SetMasterVolume(self, volume: F32) {
+		let f = self.audioExt.setMasterVolume
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(volume)
+	}
+
+	pub fun GetMasterVolume(self) -> F32 {
+		let f = self.audioExt.getMasterVolume
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call()
+	}
+
+	pub fun LoadWave(self, fileName: ?*U8) -> Wave {
+		let f = self.audioExt.loadWave
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(fileName)
+	}
+
+	pub fun UnloadWave(self, wave: Wave) {
+		let f = self.audioExt.unloadWave
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(wave)
+	}
+
+	pub fun IsWaveValid(self, wave: Wave) -> Bool {
+		let f = self.audioExt.isWaveValid
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(wave)
+	}
+
+	pub fun LoadSoundFromWave(self, wave: Wave) -> Sound {
+		let f = self.audioExt.loadSoundFromWave
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(wave)
+	}
+
+	pub fun IsSoundValid(self, sound: Sound) -> Bool {
+		let f = self.audioExt.isSoundValid
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(sound)
+	}
+
+	pub fun StopSound(self, sound: Sound) {
+		let f = self.audioExt.stopSound
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(sound)
+	}
+
+	pub fun PauseSound(self, sound: Sound) {
+		let f = self.audioExt.pauseSound
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(sound)
+	}
+
+	pub fun ResumeSound(self, sound: Sound) {
+		let f = self.audioExt.resumeSound
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(sound)
+	}
+
+	pub fun IsSoundPlaying(self, sound: Sound) -> Bool {
+		let f = self.audioExt.isSoundPlaying
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(sound)
+	}
+
+	pub fun SetSoundVolume(self, sound: Sound, volume: F32) {
+		let f = self.audioExt.setSoundVolume
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(sound, volume)
+	}
+
+	pub fun SetSoundPitch(self, sound: Sound, pitch: F32) {
+		let f = self.audioExt.setSoundPitch
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(sound, pitch)
+	}
+
+	pub fun SetSoundPan(self, sound: Sound, pan: F32) {
+		let f = self.audioExt.setSoundPan
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(sound, pan)
+	}
+
+	pub fun IsMusicValid(self, music: Music) -> Bool {
+		let f = self.audioExt.isMusicValid
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(music)
+	}
+
+	pub fun StopMusicStream(self, music: Music) {
+		let f = self.audioExt.stopMusicStream
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(music)
+	}
+
+	pub fun PauseMusicStream(self, music: Music) {
+		let f = self.audioExt.pauseMusicStream
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(music)
+	}
+
+	pub fun ResumeMusicStream(self, music: Music) {
+		let f = self.audioExt.resumeMusicStream
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(music)
+	}
+
+	pub fun SeekMusicStream(self, music: Music, position: F32) {
+		let f = self.audioExt.seekMusicStream
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(music, position)
+	}
+
+	pub fun IsMusicStreamPlaying(self, music: Music) -> Bool {
+		let f = self.audioExt.isMusicStreamPlaying
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(music)
+	}
+
+	pub fun SetMusicVolume(self, music: Music, volume: F32) {
+		let f = self.audioExt.setMusicVolume
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(music, volume)
+	}
+
+	pub fun SetMusicPitch(self, music: Music, pitch: F32) {
+		let f = self.audioExt.setMusicPitch
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(music, pitch)
+	}
+
+	pub fun SetMusicPan(self, music: Music, pan: F32) {
+		let f = self.audioExt.setMusicPan
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(music, pan)
+	}
+
+	pub fun GetMusicTimeLength(self, music: Music) -> F32 {
+		let f = self.audioExt.getMusicTimeLength
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(music)
+	}
+
+	pub fun GetMusicTimePlayed(self, music: Music) -> F32 {
+		let f = self.audioExt.getMusicTimePlayed
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(music)
+	}
+
+	pub fun LoadAudioStream(self, sampleRate: U32, sampleSize: U32, channels: U32) -> AudioStream {
+		let f = self.audioExt.loadAudioStream
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(sampleRate, sampleSize, channels)
+	}
+
+	pub fun UnloadAudioStream(self, stream: AudioStream) {
+		let f = self.audioExt.unloadAudioStream
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(stream)
+	}
+
+	pub fun IsAudioStreamValid(self, stream: AudioStream) -> Bool {
+		let f = self.audioExt.isAudioStreamValid
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(stream)
+	}
+
+	pub fun UpdateAudioStream(self, stream: AudioStream, data: ?*ffi.CVoid, frameCount: I32) {
+		let f = self.audioExt.updateAudioStream
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(stream, data, frameCount)
+	}
+
+	pub fun IsAudioStreamProcessed(self, stream: AudioStream) -> Bool {
+		let f = self.audioExt.isAudioStreamProcessed
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(stream)
+	}
+
+	pub fun PlayAudioStream(self, stream: AudioStream) {
+		let f = self.audioExt.playAudioStream
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(stream)
+	}
+
+	pub fun StopAudioStream(self, stream: AudioStream) {
+		let f = self.audioExt.stopAudioStream
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(stream)
+	}
+
+	pub fun SetAudioStreamVolume(self, stream: AudioStream, volume: F32) {
+		let f = self.audioExt.setAudioStreamVolume
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(stream, volume)
+	}
+}
+
+// -----------------------------------------------------------------------------

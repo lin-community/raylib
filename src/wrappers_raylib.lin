@@ -1,0 +1,529 @@
+//! Safe high-level `Raylib` wrapper methods and managed visual resources.
+
+import core.alloc
+import std.ffi as sffi
+
+// High-Level Context Guards & String Helpers on `Raylib`
+// -----------------------------------------------------------------------------
+
+def Raylib {
+	/// Runs `drawFn` inside `BeginScissorMode` / `EndScissorMode`.
+	pub fun WithScissor(self, x: I32, y: I32, width: I32, height: I32, drawFn: (Raylib) -> Unit) {
+		self.api.BeginScissorMode(x, y, width, height)
+		defer {
+			self.api.EndScissorMode()
+		}
+		drawFn(self)
+	}
+
+	/// Runs `drawFn` inside `BeginBlendMode` / `EndBlendMode`.
+	pub fun WithBlendMode(self, mode: I32, drawFn: (Raylib) -> Unit) {
+		self.api.BeginBlendMode(mode)
+		defer {
+			self.api.EndBlendMode()
+		}
+		drawFn(self)
+	}
+
+	/// Runs `drawFn` inside `BeginMode2D` / `EndMode2D`.
+	pub fun WithCamera2D(self, camera: Camera2D, drawFn: (Raylib) -> Unit) {
+		self.api.BeginMode2D(camera)
+		defer {
+			self.api.EndMode2D()
+		}
+		drawFn(self)
+	}
+
+	/// Runs `drawFn` inside `BeginMode3D` / `EndMode3D`.
+	pub fun WithCamera3D(self, camera: Camera3D, drawFn: (Raylib) -> Unit) {
+		self.api.BeginMode3D(camera)
+		defer {
+			self.api.EndMode3D()
+		}
+		drawFn(self)
+	}
+
+	/// Sets clipboard text safely with NUL-byte validation.
+	pub fun SetClipboardText(self, text: String) -> Unit ! LoadError {
+		let ctext = try RequireCString(text, "clipboard text")
+		defer {
+			// SAFETY: ctext was allocated by sffi.ToCString and is freed once after C call.
+			unsafe alloc.Free(ctext)
+		}
+		self.api.SetClipboardText(.Some(ctext))
+		.Ok(.())
+	}
+
+	/// Returns clipboard text, or `""` if unavailable.
+	pub fun ClipboardText(self) -> String {
+		match self.api.GetClipboardText() {
+			// SAFETY: `GetClipboardText` returns a valid NUL-terminated C string owned by Raylib when non-null.
+			.Some(p) => unsafe sffi.StringFromC(p)
+			.None => ""
+		}
+	}
+
+	/// Returns the name of `monitor`, or `""` if unavailable.
+	pub fun MonitorName(self, monitor: I32) -> String {
+		match self.api.GetMonitorName(monitor) {
+			// SAFETY: `GetMonitorName` returns a valid NUL-terminated C string owned by Raylib when non-null.
+			.Some(p) => unsafe sffi.StringFromC(p)
+			.None => ""
+		}
+	}
+
+	/// Returns the name of `gamepad`, or `""` if unavailable.
+	pub fun GamepadName(self, gamepad: I32) -> String {
+		match self.api.GetGamepadName(gamepad) {
+			// SAFETY: `GetGamepadName` returns a valid NUL-terminated C string owned by Raylib when non-null.
+			.Some(p) => unsafe sffi.StringFromC(p)
+			.None => ""
+		}
+	}
+
+	/// Takes a screenshot to `fileName` after path validation.
+	pub fun TakeScreenshot(self, fileName: String) -> Unit ! LoadError {
+		let cname = try RequirePathCString(fileName, "screenshot fileName")
+		defer {
+			// SAFETY: cname was allocated by sffi.ToCString and is freed once after C call.
+			unsafe alloc.Free(cname)
+		}
+		self.api.TakeScreenshot(.Some(cname))
+		.Ok(.())
+	}
+
+	/// Measures rendered text width using Raylib's default font.
+	pub fun MeasureText(self, text: String, fontSize: I32) -> I32 ! LoadError {
+		let ctext = try RequireCString(text, "measure text")
+		defer {
+			// SAFETY: ctext was allocated by sffi.ToCString and is freed once after C call.
+			unsafe alloc.Free(ctext)
+		}
+		.Ok(self.api.MeasureText(.Some(ctext), fontSize))
+	}
+
+	/// Sets window title safely with NUL-byte validation.
+	pub fun SetWindowTitle(self, title: String) -> Unit ! LoadError {
+		let ctitle = try RequireCString(title, "window title")
+		defer {
+			// SAFETY: ctitle was allocated by sffi.ToCString and is freed once after C call.
+			unsafe alloc.Free(ctitle)
+		}
+		self.api.SetWindowTitle(.Some(ctitle))
+		.Ok(.())
+	}
+}
+
+// -----------------------------------------------------------------------------
+// RAII Managed Resource Wrappers (`defer res.Close()` / `res.Unload()`)
+// -----------------------------------------------------------------------------
+
+struct ManagedTextureState {
+	api: ^Api
+	raw: Texture2D
+	closed: Bool
+}
+
+/// Scoped `Texture2D` wrapper with idempotent `Unload()` / `Close()`.
+pub struct ManagedTexture {
+	state: ^ManagedTextureState
+}
+
+def ManagedTexture {
+	pub fun Load(rl: Raylib, fileName: String) -> ManagedTexture ! LoadError {
+		let tex = try rl.TryLoadTexture(fileName)
+		.Ok(ManagedTexture{
+			state: box ManagedTextureState{ api: rl.Api(); raw: tex; closed: false }
+		})
+	}
+
+	pub fun FromImage(rl: Raylib, image: Image) -> ManagedTexture ! LoadError {
+		let api = rl.Api()
+		let tex = api.LoadTextureFromImage(image)
+		if !api.IsTextureValid(tex) {
+			return .Err(LoadError.New(ERR_RESOURCE_LOAD_FAILED, "LoadTextureFromImage failed"))
+		}
+		.Ok(ManagedTexture{ state: box ManagedTextureState{ api: api; raw: tex; closed: false } })
+	}
+
+	pub fun Raw(self) -> Texture2D {
+		self.state.raw
+	}
+
+	pub fun Id(self) -> U32 {
+		self.state.raw.id
+	}
+
+	pub fun Width(self) -> I32 {
+		self.state.raw.width
+	}
+
+	pub fun Height(self) -> I32 {
+		self.state.raw.height
+	}
+
+	pub fun IsClosed(self) -> Bool {
+		self.state.closed
+	}
+
+	pub fun IsValid(self) -> Bool {
+		!self.state.closed && self.state.api.IsTextureValid(self.state.raw)
+	}
+
+	pub fun SetFilter(self, filter: I32) {
+		if !self.state.closed {
+			self.state.api.SetTextureFilter(self.state.raw, filter)
+		}
+	}
+
+	pub fun SetWrap(self, wrap: I32) {
+		if !self.state.closed {
+			self.state.api.SetTextureWrap(self.state.raw, wrap)
+		}
+	}
+
+	pub fun Draw(self, posX: I32, posY: I32, tint: Color) {
+		if !self.state.closed {
+			self.state.api.DrawTexture(self.state.raw, posX, posY, tint)
+		}
+	}
+
+	pub fun DrawEx(self, position: Vector2, rotation: F32, scale: F32, tint: Color) {
+		if !self.state.closed {
+			self.state.api.DrawTextureEx(self.state.raw, position, rotation, scale, tint)
+		}
+	}
+
+	pub fun DrawRec(self, source: Rectangle, position: Vector2, tint: Color) {
+		if !self.state.closed {
+			self.state.api.DrawTextureRec(self.state.raw, source, position, tint)
+		}
+	}
+
+	pub fun DrawPro(self, source: Rectangle, dest: Rectangle, origin: Vector2, rotation: F32, tint: Color) {
+		if !self.state.closed {
+			self.state.api.DrawTexturePro(self.state.raw, source, dest, origin, rotation, tint)
+		}
+	}
+
+	pub fun Unload(self) {
+		if self.state.closed {
+			return
+		}
+		self.state.closed = true
+		self.state.api.UnloadTexture(self.state.raw)
+	}
+
+	pub fun Close(self) {
+		self.Unload()
+	}
+}
+
+struct ManagedRenderTextureState {
+	api: ^Api
+	raw: RenderTexture2D
+	closed: Bool
+}
+
+/// Scoped `RenderTexture2D` (FBO) wrapper with `WithMode` scoped rendering.
+pub struct ManagedRenderTexture {
+	state: ^ManagedRenderTextureState
+}
+
+def ManagedRenderTexture {
+	pub fun Load(rl: Raylib, width: I32, height: I32) -> ManagedRenderTexture ! LoadError {
+		if width <= 0 || height <= 0 {
+			return .Err(LoadError.New(ERR_INVALID_ARGUMENT, "render texture dimensions must be positive"))
+		}
+		let api = rl.Api()
+		let target = api.LoadRenderTexture(width, height)
+		if !api.IsRenderTextureValid(target) {
+			return .Err(LoadError.New(ERR_RESOURCE_LOAD_FAILED, "LoadRenderTexture failed"))
+		}
+		.Ok(ManagedRenderTexture{
+			state: box ManagedRenderTextureState{ api: api; raw: target; closed: false }
+		})
+	}
+
+	pub fun Raw(self) -> RenderTexture2D {
+		self.state.raw
+	}
+
+	pub fun Texture(self) -> Texture2D {
+		self.state.raw.texture
+	}
+
+	pub fun Id(self) -> U32 {
+		self.state.raw.id
+	}
+
+	pub fun IsClosed(self) -> Bool {
+		self.state.closed
+	}
+
+	pub fun IsValid(self) -> Bool {
+		!self.state.closed && self.state.api.IsRenderTextureValid(self.state.raw)
+	}
+
+	pub fun WithMode(self, drawFn: (Raylib) -> Unit) {
+		if self.state.closed {
+			return
+		}
+		self.state.api.BeginTextureMode(self.state.raw)
+		defer {
+			self.state.api.EndTextureMode()
+		}
+		drawFn(Raylib{ api: self.state.api })
+	}
+
+	pub fun Unload(self) {
+		if self.state.closed {
+			return
+		}
+		self.state.closed = true
+		self.state.api.UnloadRenderTexture(self.state.raw)
+	}
+
+	pub fun Close(self) {
+		self.Unload()
+	}
+}
+
+struct ManagedShaderState {
+	api: ^Api
+	raw: Shader
+	closed: Bool
+}
+
+/// Scoped `Shader` wrapper with `WithMode` scoped activation and uniform setters.
+pub struct ManagedShader {
+	state: ^ManagedShaderState
+}
+
+def ManagedShader {
+	pub fun Load(rl: Raylib, vsFileName: String, fsFileName: String) -> ManagedShader ! LoadError {
+		let vsOpt: ?*U8 = if vsFileName == "" {
+			.None
+		} else {
+			.Some(try RequireCString(vsFileName, "vertex shader path"))
+		}
+		defer {
+			if let .Some(p) = vsOpt {
+				// SAFETY: p was allocated by sffi.ToCString and is freed once after C call.
+				unsafe alloc.Free(p)
+			}
+		}
+		let fsOpt: ?*U8 = if fsFileName == "" {
+			.None
+		} else {
+			.Some(try RequireCString(fsFileName, "fragment shader path"))
+		}
+		defer {
+			if let .Some(p) = fsOpt {
+				// SAFETY: p was allocated by sffi.ToCString and is freed once after C call.
+				unsafe alloc.Free(p)
+			}
+		}
+		let api = rl.Api()
+		let sh = api.LoadShader(vsOpt, fsOpt)
+		if !api.IsShaderValid(sh) {
+			return .Err(LoadError.New(ERR_RESOURCE_LOAD_FAILED, "LoadShader failed"))
+		}
+		.Ok(ManagedShader{ state: box ManagedShaderState{ api: api; raw: sh; closed: false } })
+	}
+
+	pub fun LoadFromMemory(rl: Raylib, vsCode: String, fsCode: String) -> ManagedShader ! LoadError {
+		let vsOpt: ?*U8 = if vsCode == "" {
+			.None
+		} else {
+			.Some(try RequireCString(vsCode, "vertex shader source"))
+		}
+		defer {
+			if let .Some(p) = vsOpt {
+				// SAFETY: p was allocated by sffi.ToCString and is freed once after C call.
+				unsafe alloc.Free(p)
+			}
+		}
+		let fsOpt: ?*U8 = if fsCode == "" {
+			.None
+		} else {
+			.Some(try RequireCString(fsCode, "fragment shader source"))
+		}
+		defer {
+			if let .Some(p) = fsOpt {
+				// SAFETY: p was allocated by sffi.ToCString and is freed once after C call.
+				unsafe alloc.Free(p)
+			}
+		}
+		let api = rl.Api()
+		let sh = api.LoadShaderFromMemory(vsOpt, fsOpt)
+		if !api.IsShaderValid(sh) {
+			return .Err(LoadError.New(ERR_RESOURCE_LOAD_FAILED, "LoadShaderFromMemory failed"))
+		}
+		.Ok(ManagedShader{ state: box ManagedShaderState{ api: api; raw: sh; closed: false } })
+	}
+
+	pub fun Raw(self) -> Shader {
+		self.state.raw
+	}
+
+	pub fun Id(self) -> U32 {
+		self.state.raw.id
+	}
+
+	pub fun IsClosed(self) -> Bool {
+		self.state.closed
+	}
+
+	pub fun IsValid(self) -> Bool {
+		!self.state.closed && self.state.api.IsShaderValid(self.state.raw)
+	}
+
+	pub fun Location(self, uniformName: String) -> I32 ! LoadError {
+		let cname = try RequireCString(uniformName, "uniform name")
+		defer {
+			// SAFETY: cname was allocated by sffi.ToCString and is freed once after C call.
+			unsafe alloc.Free(cname)
+		}
+		.Ok(self.state.api.GetShaderLocation(self.state.raw, .Some(cname)))
+	}
+
+	pub fun SetMatrix(self, locIndex: I32, mat: Matrix) {
+		if !self.state.closed {
+			self.state.api.SetShaderValueMatrix(self.state.raw, locIndex, mat)
+		}
+	}
+
+	pub fun SetTexture(self, locIndex: I32, texture: Texture2D) {
+		if !self.state.closed {
+			self.state.api.SetShaderValueTexture(self.state.raw, locIndex, texture)
+		}
+	}
+
+	pub fun WithMode(self, drawFn: (Raylib) -> Unit) {
+		if self.state.closed {
+			return
+		}
+		self.state.api.BeginShaderMode(self.state.raw)
+		defer {
+			self.state.api.EndShaderMode()
+		}
+		drawFn(Raylib{ api: self.state.api })
+	}
+
+	pub fun Unload(self) {
+		if self.state.closed {
+			return
+		}
+		self.state.closed = true
+		self.state.api.UnloadShader(self.state.raw)
+	}
+
+	pub fun Close(self) {
+		self.Unload()
+	}
+}
+
+struct ManagedFontState {
+	api: ^Api
+	raw: Font
+	owned: Bool
+	closed: Bool
+}
+
+/// Scoped `Font` wrapper with safe text measurement and rendering.
+pub struct ManagedFont {
+	state: ^ManagedFontState
+}
+
+def ManagedFont {
+	pub fun Load(rl: Raylib, fileName: String) -> ManagedFont ! LoadError {
+		let font = try rl.TryLoadFont(fileName)
+		.Ok(ManagedFont{
+			state: box ManagedFontState{
+				api: rl.Api()
+				raw: font
+				owned: true
+				closed: false
+			}
+		})
+	}
+
+	pub fun Default(rl: Raylib) -> ManagedFont {
+		let font = rl.Api().GetFontDefault()
+		ManagedFont{
+			state: box ManagedFontState{
+				api: rl.Api()
+				raw: font
+				owned: false
+				closed: false
+			}
+		}
+	}
+
+	pub fun Raw(self) -> Font {
+		self.state.raw
+	}
+
+	pub fun IsClosed(self) -> Bool {
+		self.state.closed
+	}
+
+	pub fun IsValid(self) -> Bool {
+		!self.state.closed && self.state.api.IsFontValid(self.state.raw)
+	}
+
+	pub fun MeasureText(self, text: String, fontSize: F32, spacing: F32) -> Vector2 ! LoadError {
+		let ctext = try RequireCString(text, "font measure text")
+		defer {
+			// SAFETY: ctext was allocated by sffi.ToCString and is freed once after C call.
+			unsafe alloc.Free(ctext)
+		}
+		.Ok(self.state.api.MeasureTextEx(self.state.raw, .Some(ctext), fontSize, spacing))
+	}
+
+	pub fun DrawText(
+		self,
+		text: String,
+		position: Vector2,
+		fontSize: F32,
+		spacing: F32,
+		tint: Color,
+	) -> Unit ! LoadError {
+		if self.state.closed {
+			return .Ok(.())
+		}
+		let ctext = try RequireCString(text, "font draw text")
+		defer {
+			// SAFETY: ctext was allocated by sffi.ToCString and is freed once after C call.
+			unsafe alloc.Free(ctext)
+		}
+		self.state.api.DrawTextEx(self.state.raw, .Some(ctext), position, fontSize, spacing, tint)
+		.Ok(.())
+	}
+
+	pub fun Unload(self) {
+		if self.state.closed {
+			return
+		}
+		self.state.closed = true
+		if self.state.owned {
+			self.state.api.UnloadFont(self.state.raw)
+		}
+	}
+
+	pub fun Close(self) {
+		self.Unload()
+	}
+}
+
+struct ManagedSoundState {
+	api: ^Api
+	raw: Sound
+	closed: Bool
+}
+
+/// Scoped `Sound` wrapper with idempotent `Unload()` / `Close()`.
+pub struct ManagedSound {
+	state: ^ManagedSoundState
+}

@@ -1,0 +1,465 @@
+//! Extended raylib `Api` method wrappers (part 2).
+
+import core.ffi
+
+def Api {
+	pub fun GetGamepadAxisMovement(self, gamepad: I32, axis: I32) -> F32 {
+		let f = self.inputExt.getGamepadAxisMovement
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(gamepad, axis)
+	}
+
+	pub fun SetGamepadVibration(self, gamepad: I32, leftMotor: F32, rightMotor: F32, duration: F32) {
+		let f = self.inputExt.setGamepadVibration
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(gamepad, leftMotor, rightMotor, duration)
+	}
+
+	pub fun SetGesturesEnabled(self, flags: U32) {
+		let f = self.inputExt.setGesturesEnabled
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(flags)
+	}
+
+	pub fun IsGestureDetected(self, gesture: U32) -> Bool {
+		let f = self.inputExt.isGestureDetected
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(gesture)
+	}
+
+	// --- 2D Shapes, Collisions & Camera2D ---
+
+	pub fun DrawPixelV(self, position: Vector2, color: Color) {
+		let f = self.shapes2dExt.drawPixelV
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(position, color)
+	}
+
+	pub fun DrawLineV(self, startPos: Vector2, endPos: Vector2, color: Color) {
+		let f = self.shapes2dExt.drawLineV
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(startPos, endPos, color)
+	}
+
+	pub fun DrawLineEx(self, startPos: Vector2, endPos: Vector2, thick: F32, color: Color) {
+		let f = self.shapes2dExt.drawLineEx
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(startPos, endPos, thick, color)
+	}
+
+	pub fun DrawLineBezier(self, startPos: Vector2, endPos: Vector2, thick: F32, color: Color) {
+		let f = self.shapes2dExt.drawLineBezier
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(startPos, endPos, thick, color)
+	}
+
+	pub fun DrawCircleV(self, center: Vector2, radius: F32, color: Color) {
+		let f = self.shapes2dExt.drawCircleV
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(center, radius, color)
+	}
+
+	pub fun DrawCircleLines(self, centerX: I32, centerY: I32, radius: F32, color: Color) {
+		let f = self.shapes2dExt.drawCircleLines
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(centerX, centerY, radius, color)
+	}
+
+	pub fun DrawCircleGradient(self, centerX: I32, centerY: I32, radius: F32, inner: Color, outer: Color) {
+		let f = self.shapes2dExt.drawCircleGradient
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(centerX, centerY, radius, inner, outer)
+	}
+
+	pub fun DrawRing(
+		self,
+		center: Vector2,
+		innerRadius: F32,
+		outerRadius: F32,
+		startAngle: F32,
+		endAngle: F32,
+		segments: I32,
+		color: Color,
+	) {
+		let f = self.shapes2dExt.drawRing
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(center, innerRadius, outerRadius, startAngle, endAngle, segments, color)
+	}
+
+	pub fun DrawRectangleV(self, position: Vector2, size: Vector2, color: Color) {
+		let f = self.shapes2dExt.drawRectangleV
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(position, size, color)
+	}
+
+	pub fun DrawRectanglePro(self, rec: Rectangle, origin: Vector2, rotation: F32, color: Color) {
+		let f = self.shapes2dExt.drawRectanglePro
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(rec, origin, rotation, color)
+	}
+
+	pub fun DrawRectangleLinesEx(self, rec: Rectangle, lineThick: F32, color: Color) {
+		let f = self.shapes2dExt.drawRectangleLinesEx
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(rec, lineThick, color)
+	}
+
+	pub fun DrawRectangleRounded(self, rec: Rectangle, roundness: F32, segments: I32, color: Color) {
+		let f = self.shapes2dExt.drawRectangleRounded
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(rec, roundness, segments, color)
+	}
+
+	pub fun DrawRectangleRoundedLinesEx(
+		self,
+		rec: Rectangle,
+		roundness: F32,
+		segments: I32,
+		lineThick: F32,
+		color: Color,
+	) {
+		let f = self.shapes2dExt.drawRectangleRoundedLinesEx
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(rec, roundness, segments, lineThick, color)
+	}
+
+	pub fun DrawTriangle(self, v1: Vector2, v2: Vector2, v3: Vector2, color: Color) {
+		let f = self.shapes2dExt.drawTriangle
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(v1, v2, v3, color)
+	}
+
+	pub fun DrawTriangleLines(self, v1: Vector2, v2: Vector2, v3: Vector2, color: Color) {
+		let f = self.shapes2dExt.drawTriangleLines
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(v1, v2, v3, color)
+	}
+
+	pub fun DrawPoly(self, center: Vector2, sides: I32, radius: F32, rotation: F32, color: Color) {
+		let f = self.shapes2dExt.drawPoly
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(center, sides, radius, rotation, color)
+	}
+
+	pub fun DrawPolyLines(self, center: Vector2, sides: I32, radius: F32, rotation: F32, color: Color) {
+		let f = self.shapes2dExt.drawPolyLines
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(center, sides, radius, rotation, color)
+	}
+
+	pub fun CheckCollisionRecs(self, rec1: Rectangle, rec2: Rectangle) -> Bool {
+		let f = self.shapes2dExt.checkCollisionRecs
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(rec1, rec2)
+	}
+
+	pub fun CheckCollisionCircles(self, center1: Vector2, radius1: F32, center2: Vector2, radius2: F32) -> Bool {
+		let f = self.shapes2dExt.checkCollisionCircles
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(center1, radius1, center2, radius2)
+	}
+
+	pub fun CheckCollisionCircleRec(self, center: Vector2, radius: F32, rec: Rectangle) -> Bool {
+		let f = self.shapes2dExt.checkCollisionCircleRec
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(center, radius, rec)
+	}
+
+	pub fun CheckCollisionPointRec(self, point: Vector2, rec: Rectangle) -> Bool {
+		let f = self.shapes2dExt.checkCollisionPointRec
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(point, rec)
+	}
+
+	pub fun CheckCollisionPointCircle(self, point: Vector2, center: Vector2, radius: F32) -> Bool {
+		let f = self.shapes2dExt.checkCollisionPointCircle
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(point, center, radius)
+	}
+
+	pub fun GetCollisionRec(self, rec1: Rectangle, rec2: Rectangle) -> Rectangle {
+		let f = self.shapes2dExt.getCollisionRec
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(rec1, rec2)
+	}
+
+	pub fun GetWorldToScreen2D(self, position: Vector2, camera: Camera2D) -> Vector2 {
+		let f = self.shapes2dExt.getWorldToScreen2D
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(position, camera)
+	}
+
+	pub fun GetScreenToWorld2D(self, position: Vector2, camera: Camera2D) -> Vector2 {
+		let f = self.shapes2dExt.getScreenToWorld2D
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(position, camera)
+	}
+
+	pub fun GetCameraMatrix2D(self, camera: Camera2D) -> Matrix {
+		let f = self.shapes2dExt.getCameraMatrix2D
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(camera)
+	}
+
+	// --- Image, Texture & RenderTexture ---
+
+	pub fun LoadImage(self, fileName: ?*U8) -> Image {
+		let f = self.texturesExt.loadImage
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(fileName)
+	}
+
+	pub fun UnloadImage(self, image: Image) {
+		let f = self.texturesExt.unloadImage
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(image)
+	}
+
+	pub fun IsImageValid(self, image: Image) -> Bool {
+		let f = self.texturesExt.isImageValid
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(image)
+	}
+
+	pub fun ExportImage(self, image: Image, fileName: ?*U8) -> Bool {
+		let f = self.texturesExt.exportImage
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(image, fileName)
+	}
+
+	pub fun GenImageColor(self, width: I32, height: I32, color: Color) -> Image {
+		let f = self.texturesExt.genImageColor
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(width, height, color)
+	}
+
+	pub fun GenImageChecked(
+		self,
+		width: I32,
+		height: I32,
+		checksX: I32,
+		checksY: I32,
+		col1: Color,
+		col2: Color,
+	) -> Image {
+		let f = self.texturesExt.genImageChecked
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(width, height, checksX, checksY, col1, col2)
+	}
+
+	pub fun ImageResize(self, image: ?*Image, newWidth: I32, newHeight: I32) {
+		let f = self.texturesExt.imageResize
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(image, newWidth, newHeight)
+	}
+
+	pub fun ImageFlipVertical(self, image: ?*Image) {
+		let f = self.texturesExt.imageFlipVertical
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(image)
+	}
+
+	pub fun ImageFlipHorizontal(self, image: ?*Image) {
+		let f = self.texturesExt.imageFlipHorizontal
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(image)
+	}
+
+	pub fun ImageCrop(self, image: ?*Image, crop: Rectangle) {
+		let f = self.texturesExt.imageCrop
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(image, crop)
+	}
+
+	pub fun ImageRotate(self, image: ?*Image, degrees: I32) {
+		let f = self.texturesExt.imageRotate
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(image, degrees)
+	}
+
+	pub fun LoadTextureFromImage(self, image: Image) -> Texture2D {
+		let f = self.texturesExt.loadTextureFromImage
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(image)
+	}
+
+	pub fun LoadRenderTexture(self, width: I32, height: I32) -> RenderTexture2D {
+		let f = self.texturesExt.loadRenderTexture
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(width, height)
+	}
+
+	pub fun UnloadRenderTexture(self, target: RenderTexture2D) {
+		let f = self.texturesExt.unloadRenderTexture
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(target)
+	}
+
+	pub fun IsTextureValid(self, texture: Texture2D) -> Bool {
+		let f = self.texturesExt.isTextureValid
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(texture)
+	}
+
+	pub fun IsRenderTextureValid(self, target: RenderTexture2D) -> Bool {
+		let f = self.texturesExt.isRenderTextureValid
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(target)
+	}
+
+	pub fun UpdateTexture(self, texture: Texture2D, pixels: ?*ffi.CVoid) {
+		let f = self.texturesExt.updateTexture
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(texture, pixels)
+	}
+
+	pub fun GenTextureMipmaps(self, texture: ?*Texture2D) {
+		let f = self.texturesExt.genTextureMipmaps
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(texture)
+	}
+
+	pub fun SetTextureFilter(self, texture: Texture2D, filter: I32) {
+		let f = self.texturesExt.setTextureFilter
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(texture, filter)
+	}
+
+	pub fun SetTextureWrap(self, texture: Texture2D, wrap: I32) {
+		let f = self.texturesExt.setTextureWrap
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(texture, wrap)
+	}
+
+	pub fun DrawTextureV(self, texture: Texture2D, position: Vector2, tint: Color) {
+		let f = self.texturesExt.drawTextureV
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(texture, position, tint)
+	}
+
+	pub fun DrawTextureEx(self, texture: Texture2D, position: Vector2, rotation: F32, scale: F32, tint: Color) {
+		let f = self.texturesExt.drawTextureEx
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(texture, position, rotation, scale, tint)
+	}
+
+	pub fun DrawTextureRec(self, texture: Texture2D, source: Rectangle, position: Vector2, tint: Color) {
+		let f = self.texturesExt.drawTextureRec
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(texture, source, position, tint)
+	}
+
+	pub fun DrawTexturePro(
+		self,
+		texture: Texture2D,
+		source: Rectangle,
+		dest: Rectangle,
+		origin: Vector2,
+		rotation: F32,
+		tint: Color,
+	) {
+		let f = self.texturesExt.drawTexturePro
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(texture, source, dest, origin, rotation, tint)
+	}
+
+	pub fun DrawTextureNPatch(
+		self,
+		texture: Texture2D,
+		nPatchInfo: NPatchInfo,
+		dest: Rectangle,
+		origin: Vector2,
+		rotation: F32,
+		tint: Color,
+	) {
+		let f = self.texturesExt.drawTextureNPatch
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(texture, nPatchInfo, dest, origin, rotation, tint)
+	}
+
+	pub fun ColorToInt(self, color: Color) -> I32 {
+		let f = self.texturesExt.colorToInt
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(color)
+	}
+
+	pub fun GetColor(self, hexValue: U32) -> Color {
+		let f = self.texturesExt.getColor
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(hexValue)
+	}
+
+	pub fun Fade(self, color: Color, alpha: F32) -> Color {
+		let f = self.texturesExt.fade
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(color, alpha)
+	}
+
+	// --- Text & Font ---
+
+	pub fun GetFontDefault(self) -> Font {
+		let f = self.textExt.getFontDefault
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call()
+	}
+
+	pub fun LoadFontEx(self, fileName: ?*U8, fontSize: I32, codepoints: ?*I32, codepointCount: I32) -> Font {
+		let f = self.textExt.loadFontEx
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(fileName, fontSize, codepoints, codepointCount)
+	}
+
+	pub fun IsFontValid(self, font: Font) -> Bool {
+		let f = self.textExt.isFontValid
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(font)
+	}
+
+	pub fun DrawTextPro(
+		self,
+		font: Font,
+		text: ?*U8,
+		position: Vector2,
+		origin: Vector2,
+		rotation: F32,
+		fontSize: F32,
+		spacing: F32,
+		tint: Color,
+	) {
+		let f = self.textExt.drawTextPro
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(font, text, position, origin, rotation, fontSize, spacing, tint)
+	}
+
+	pub fun DrawTextCodepoint(self, font: Font, codepoint: I32, position: Vector2, fontSize: F32, tint: Color) {
+		let f = self.textExt.drawTextCodepoint
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(font, codepoint, position, fontSize, tint)
+	}
+
+	pub fun MeasureText(self, text: ?*U8, fontSize: I32) -> I32 {
+		let f = self.textExt.measureText
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(text, fontSize)
+	}
+
+	pub fun MeasureTextEx(self, font: Font, text: ?*U8, fontSize: F32, spacing: F32) -> Vector2 {
+		let f = self.textExt.measureTextEx
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(font, text, fontSize, spacing)
+	}
+
+	pub fun GetGlyphIndex(self, font: Font, codepoint: I32) -> I32 {
+		let f = self.textExt.getGlyphIndex
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(font, codepoint)
+	}
+
+	pub fun SetTextLineSpacing(self, spacing: I32) {
+		let f = self.textExt.setTextLineSpacing
+		// SAFETY: Resolved Raylib 5.5 C function pointer matching C ABI.
+		unsafe f.Call(spacing)
+	}
+
+	// --- 3D Camera, Primitives, Models, Meshes, Materials, Shaders ---
+}

@@ -1,0 +1,368 @@
+@file:When(BuildTarget.IS_TEST)
+
+import core.ffi
+import core.alloc
+import std.testing
+
+fun VerifyNativeRaylibFields(
+	t: ^testing.Test,
+	api: ^Api,
+	sh: ManagedShader,
+	tex: ManagedTexture,
+	font: ManagedFont,
+	cam2d: ManagedCamera2D,
+	cam3d: ManagedCamera3D,
+	model: ManagedModel,
+) {
+	// 8. Exact C-side received field verification (ISSUE-138 regression guard)
+	if let .Some(pColor) = DynSym(api.Handle(), "_TestGetLastColor") {
+		let getLastColor = pColor as ffi.CFunc[() -> U32]
+		let getLastColor2 = match DynSym(api.Handle(), "_TestGetLastColor2") {
+			.Some(p) => p as ffi.CFunc[() -> U32]
+			.None => return
+		}
+		let getLastRect = match DynSym(api.Handle(), "_TestGetLastRect") {
+			.Some(p) => p as ffi.CFunc[() -> Rectangle]
+			.None => return
+		}
+		let getLastVec2 = match DynSym(api.Handle(), "_TestGetLastVec2") {
+			.Some(p) => p as ffi.CFunc[() -> Vector2]
+			.None => return
+		}
+		let getLastVec3 = match DynSym(api.Handle(), "_TestGetLastVec3") {
+			.Some(p) => p as ffi.CFunc[() -> Vector3]
+			.None => return
+		}
+		let getLastVec3B = match DynSym(api.Handle(), "_TestGetLastVec3B") {
+			.Some(p) => p as ffi.CFunc[() -> Vector3]
+			.None => return
+		}
+		let getLastShaderId = match DynSym(api.Handle(), "_TestGetLastShaderId") {
+			.Some(p) => p as ffi.CFunc[() -> U32]
+			.None => return
+		}
+		let getLastShaderLocs = match DynSym(api.Handle(), "_TestGetLastShaderLocsNonNull") {
+			.Some(p) => p as ffi.CFunc[() -> I32]
+			.None => return
+		}
+		let getLastTexId = match DynSym(api.Handle(), "_TestGetLastTexId") {
+			.Some(p) => p as ffi.CFunc[() -> U32]
+			.None => return
+		}
+		let getLastFontBase = match DynSym(api.Handle(), "_TestGetLastFontBase") {
+			.Some(p) => p as ffi.CFunc[() -> I32]
+			.None => return
+		}
+		let getLastMatM0 = match DynSym(api.Handle(), "_TestGetLastMatM0") {
+			.Some(p) => p as ffi.CFunc[() -> F32]
+			.None => return
+		}
+
+		// ClearBackground
+		api.ClearBackground(Rgba(0x11, 0x22, 0x33, 0x44))
+		t.Equal(unsafe getLastColor.Call(), 0x11223344u32)
+
+		// DrawRectangleRec
+		api.DrawRectangleRec(Rect(12.5, 25.0, 37.5, 50.0), Rgba(0xAA, 0xBB, 0xCC, 0xDD))
+		let gotR = unsafe getLastRect.Call()
+		t.Assert(ApproxEq(gotR.x, 12.5, 0.001))
+		t.Assert(ApproxEq(gotR.y, 25.0, 0.001))
+		t.Assert(ApproxEq(gotR.width, 37.5, 0.001))
+		t.Assert(ApproxEq(gotR.height, 50.0, 0.001))
+		t.Equal(unsafe getLastColor.Call(), 0xAABBCCDDu32)
+
+		// DrawPixelV
+		api.DrawPixelV(Vec2(123.5, 456.25), Rgba(0x01, 0x02, 0x03, 0xFF))
+		let gotV2 = unsafe getLastVec2.Call()
+		t.Assert(ApproxEq(gotV2.x, 123.5, 0.001))
+		t.Assert(ApproxEq(gotV2.y, 456.25, 0.001))
+		t.Equal(unsafe getLastColor.Call(), 0x010203FFu32)
+
+		// GenImageColor + GenImageChecked
+		let imgCol = api.GenImageColor(8, 8, Rgba(0x10, 0x20, 0x30, 0xFF))
+		t.Equal(unsafe getLastColor.Call(), 0x102030FFu32)
+		api.UnloadImage(imgCol)
+		let imgChk = api.GenImageChecked(8, 8, 2, 2, Rgba(0xDE, 0xAD, 0xBE, 0xEF), Rgba(0xCA, 0xFE, 0xBA, 0xBE))
+		t.Equal(unsafe getLastColor.Call(), 0xDEADBEEFu32)
+		t.Equal(unsafe getLastColor2.Call(), 0xCAFEBABEu32)
+		api.UnloadImage(imgChk)
+
+		// BeginShaderMode + SetShaderValue + SetShaderValueMatrix + SetShaderValueTexture
+		let shRaw = sh.Raw()
+		api.BeginShaderMode(shRaw)
+		t.Equal(unsafe getLastShaderId.Call(), shRaw.id)
+		t.Equal(unsafe getLastShaderLocs.Call(), 1)
+		api.EndShaderMode()
+		api.SetShaderValue(shRaw, 3, .None, SHADER_UNIFORM_INT)
+		t.Equal(unsafe getLastShaderId.Call(), shRaw.id)
+		t.Equal(unsafe getLastShaderLocs.Call(), 1)
+		var m = MatrixIdentity()
+		m.m0 = 3.25
+		api.SetShaderValueMatrix(shRaw, 0, m)
+		t.Equal(unsafe getLastShaderId.Call(), shRaw.id)
+		t.Assert(ApproxEq(unsafe getLastMatM0.Call(), 3.25, 0.001))
+		api.SetShaderValueTexture(shRaw, 1, tex.Raw())
+		t.Equal(unsafe getLastShaderId.Call(), shRaw.id)
+		t.Equal(unsafe getLastTexId.Call(), tex.Id())
+
+		// DrawTexture
+		api.DrawTexture(tex.Raw(), 10, 20, Rgba(0x55, 0x66, 0x77, 0x88))
+		t.Equal(unsafe getLastTexId.Call(), tex.Id())
+		t.Equal(unsafe getLastColor.Call(), 0x55667788u32)
+
+		// DrawCubeV
+		api.DrawCubeV(Vec3(1.0, 2.0, 3.0), Vec3(4.0, 5.0, 6.0), Rgba(0x99, 0xAA, 0xBB, 0xFF))
+		let gotP = unsafe getLastVec3.Call()
+		let gotS = unsafe getLastVec3B.Call()
+		t.Assert(ApproxEq(gotP.x, 1.0, 0.001))
+		t.Assert(ApproxEq(gotP.y, 2.0, 0.001))
+		t.Assert(ApproxEq(gotP.z, 3.0, 0.001))
+		t.Assert(ApproxEq(gotS.x, 4.0, 0.001))
+		t.Assert(ApproxEq(gotS.y, 5.0, 0.001))
+		t.Assert(ApproxEq(gotS.z, 6.0, 0.001))
+		t.Equal(unsafe getLastColor.Call(), 0x99AABBFFu32)
+
+		// MeasureTextEx
+		_ = font.MeasureText("XYZ", 12.0, 1.0)
+		t.Equal(unsafe getLastFontBase.Call(), 10)
+
+		// Camera2D / Camera3D / ImageCrop / 2D+3D collision by-value checks
+		let mat2d = api.GetCameraMatrix2D(cam2d.Raw())
+		t.Assert(ApproxEq(mat2d.m0, 2.0, 0.001))
+		t.Assert(ApproxEq(mat2d.m5, 2.0, 0.001))
+		let mat3d = api.GetCameraMatrix(cam3d.Raw())
+		t.Assert(ApproxEq(mat3d.m14, -10.0, 0.001))
+		let proj2d = api.GetWorldToScreen(Vec3(2.0, 3.0, 0.0), cam3d.Raw())
+		t.Assert(ApproxEq(proj2d.x, 420.0, 0.001))
+		t.Assert(ApproxEq(proj2d.y, 330.0, 0.001))
+		let screenRay = api.GetScreenToWorldRay(Vec2(400.0, 300.0), cam3d.Raw())
+		t.Assert(ApproxEq(screenRay.position.z, 10.0, 0.001))
+		t.Assert(ApproxEq(screenRay.direction.x, 0.5, 0.001))
+		t.Assert(ApproxEq(screenRay.direction.y, 0.5, 0.001))
+		t.Assert(api.CheckCollisionCircles(Vec2(0.0, 0.0), 3.0, Vec2(4.0, 0.0), 2.0))
+		t.Assert(api.CheckCollisionCircleRec(Vec2(10.0, 10.0), 5.0, Rect(12.0, 8.0, 20.0, 20.0)))
+		t.Assert(api.CheckCollisionPointRec(Vec2(15.0, 15.0), Rect(10.0, 10.0, 10.0, 10.0)))
+		t.Assert(api.CheckCollisionBoxes(
+			BoundingBox{ min: Vec3(-1.0, -1.0, -1.0); max: Vec3(1.0, 1.0, 1.0) },
+			BoundingBox{ min: Vec3(0.5, 0.5, 0.5); max: Vec3(2.0, 2.0, 2.0) },
+		))
+		var cropImg = api.GenImageColor(64, 64, WHITE())
+		api.ImageCrop(.Some(unsafe &cropImg), Rect(4.0, 8.0, 24.0, 16.0))
+		t.Equal(cropImg.width, 24)
+		t.Equal(cropImg.height, 16)
+		api.UnloadImage(cropImg)
+
+		// DrawTexturePro (>8 float HFA args spilling past s0..s7) & DrawModelEx (10 float HFA args + 120B Model)
+		api.DrawTexturePro(
+			tex.Raw(),
+			Rect(1.0, 2.0, 32.0, 16.0),
+			Rect(10.0, 20.0, 64.0, 48.0),
+			Vec2(5.5, 6.25),
+			45.0,
+			Rgba(0x12, 0x34, 0x56, 0x78),
+		)
+		t.Equal(unsafe getLastColor.Call(), 0x12345678u32)
+		if let .Some(pTexId) = DynSym(api.Handle(), "_TestExtTexProTexId") {
+			let extTexId = pTexId as ffi.CFunc[() -> U32]
+			let extTexW = match DynSym(api.Handle(), "_TestExtTexProTexW") {
+				.Some(p) => p as ffi.CFunc[() -> I32]
+				.None => return
+			}
+			let extTexH = match DynSym(api.Handle(), "_TestExtTexProTexH") {
+				.Some(p) => p as ffi.CFunc[() -> I32]
+				.None => return
+			}
+			let extSrcRect = match DynSym(api.Handle(), "_TestExtLastSrcRect") {
+				.Some(p) => p as ffi.CFunc[() -> Rectangle]
+				.None => return
+			}
+			let extDstRect = match DynSym(api.Handle(), "_TestExtLastDstRect") {
+				.Some(p) => p as ffi.CFunc[() -> Rectangle]
+				.None => return
+			}
+			let extOrigin = match DynSym(api.Handle(), "_TestExtLastOrigin") {
+				.Some(p) => p as ffi.CFunc[() -> Vector2]
+				.None => return
+			}
+			let extRot = match DynSym(api.Handle(), "_TestExtLastRot") {
+				.Some(p) => p as ffi.CFunc[() -> F32]
+				.None => return
+			}
+			let extF1 = match DynSym(api.Handle(), "_TestExtLastF1") {
+				.Some(p) => p as ffi.CFunc[() -> F32]
+				.None => return
+			}
+			let extF2 = match DynSym(api.Handle(), "_TestExtLastF2") {
+				.Some(p) => p as ffi.CFunc[() -> F32]
+				.None => return
+			}
+			let extI1 = match DynSym(api.Handle(), "_TestExtLastI1") {
+				.Some(p) => p as ffi.CFunc[() -> I32]
+				.None => return
+			}
+			let extAxis = match DynSym(api.Handle(), "_TestExtLastAxis") {
+				.Some(p) => p as ffi.CFunc[() -> Vector3]
+				.None => return
+			}
+			let extScale = match DynSym(api.Handle(), "_TestExtLastScale") {
+				.Some(p) => p as ffi.CFunc[() -> Vector3]
+				.None => return
+			}
+			let extModelMeshes = match DynSym(api.Handle(), "_TestExtLastModelMeshes") {
+				.Some(p) => p as ffi.CFunc[() -> I32]
+				.None => return
+			}
+			let extModelM0 = match DynSym(api.Handle(), "_TestExtLastModelM0") {
+				.Some(p) => p as ffi.CFunc[() -> F32]
+				.None => return
+			}
+			let extNPatchLeft = match DynSym(api.Handle(), "_TestExtLastNPatchLeft") {
+				.Some(p) => p as ffi.CFunc[() -> I32]
+				.None => return
+			}
+			let extNPatchLayout = match DynSym(api.Handle(), "_TestExtLastNPatchLayout") {
+				.Some(p) => p as ffi.CFunc[() -> I32]
+				.None => return
+			}
+			let extNPatchSrc = match DynSym(api.Handle(), "_TestExtLastNPatchSrc") {
+				.Some(p) => p as ffi.CFunc[() -> Rectangle]
+				.None => return
+			}
+			let extTextLen = match DynSym(api.Handle(), "_TestExtLastTextLen") {
+				.Some(p) => p as ffi.CFunc[() -> I32]
+				.None => return
+			}
+
+			// Verify every DrawTexturePro argument received on the C side (including stack-spilled origin & rotation)
+			t.Equal(unsafe extTexId.Call(), tex.Id())
+			t.Equal(unsafe extTexW.Call(), 64)
+			t.Equal(unsafe extTexH.Call(), 32)
+			let gotSrc = unsafe extSrcRect.Call()
+			t.Assert(ApproxEq(gotSrc.x, 1.0, 0.001))
+			t.Assert(ApproxEq(gotSrc.y, 2.0, 0.001))
+			t.Assert(ApproxEq(gotSrc.width, 32.0, 0.001))
+			t.Assert(ApproxEq(gotSrc.height, 16.0, 0.001))
+			let gotDst = unsafe extDstRect.Call()
+			t.Assert(ApproxEq(gotDst.x, 10.0, 0.001))
+			t.Assert(ApproxEq(gotDst.y, 20.0, 0.001))
+			t.Assert(ApproxEq(gotDst.width, 64.0, 0.001))
+			t.Assert(ApproxEq(gotDst.height, 48.0, 0.001))
+			let gotOri = unsafe extOrigin.Call()
+			t.Assert(ApproxEq(gotOri.x, 5.5, 0.001))
+			t.Assert(ApproxEq(gotOri.y, 6.25, 0.001))
+			t.Assert(ApproxEq(unsafe extRot.Call(), 45.0, 0.001))
+
+			// DrawModelEx: 120B Model + 3xF32 pos + 3xF32 axis + F32 angle + stack-spilled 3xF32 scale + Color
+			var modelRaw = model.Raw()
+			modelRaw.transform.m0 = 2.5
+			api.DrawModelEx(
+				modelRaw,
+				Vec3(1.5, 2.5, 3.5),
+				Vec3(0.0, 1.0, 0.0),
+				90.0,
+				Vec3(7.0, 8.0, 9.0),
+				Rgba(0xFE, 0xDC, 0xBA, 0x98),
+			)
+			t.Equal(unsafe extModelMeshes.Call(), 1)
+			t.Assert(ApproxEq(unsafe extModelM0.Call(), 2.5, 0.001))
+			let mPos = unsafe getLastVec3.Call()
+			t.Assert(ApproxEq(mPos.x, 1.5, 0.001))
+			t.Assert(ApproxEq(mPos.y, 2.5, 0.001))
+			t.Assert(ApproxEq(mPos.z, 3.5, 0.001))
+			let mAxis = unsafe extAxis.Call()
+			t.Assert(ApproxEq(mAxis.x, 0.0, 0.001))
+			t.Assert(ApproxEq(mAxis.y, 1.0, 0.001))
+			t.Assert(ApproxEq(mAxis.z, 0.0, 0.001))
+			t.Assert(ApproxEq(unsafe extRot.Call(), 90.0, 0.001))
+			let mScale = unsafe extScale.Call()
+			t.Assert(ApproxEq(mScale.x, 7.0, 0.001))
+			t.Assert(ApproxEq(mScale.y, 8.0, 0.001))
+			t.Assert(ApproxEq(mScale.z, 9.0, 0.001))
+			t.Equal(unsafe getLastColor.Call(), 0xFEDCBA98u32)
+
+			// DrawTextureNPatch: two >16B structs + 7 floats + Color
+			let npatch = NPatchInfo{
+				source: Rect(2.0, 3.0, 14.0, 15.0)
+				left: 4
+				top: 5
+				right: 6
+				bottom: 7
+				layout: NPATCH_THREE_PATCH_HORIZONTAL
+			}
+			api.DrawTextureNPatch(
+				tex.Raw(),
+				npatch,
+				Rect(100.0, 200.0, 300.0, 400.0),
+				Vec2(11.0, 12.0),
+				30.0,
+				Rgba(0x21, 0x43, 0x65, 0x87),
+			)
+			t.Equal(unsafe extTexId.Call(), tex.Id())
+			t.Equal(unsafe extNPatchLeft.Call(), 4)
+			t.Equal(unsafe extNPatchLayout.Call(), NPATCH_THREE_PATCH_HORIZONTAL)
+			let gotNpSrc = unsafe extNPatchSrc.Call()
+			t.Assert(ApproxEq(gotNpSrc.x, 2.0, 0.001))
+			t.Assert(ApproxEq(gotNpSrc.height, 15.0, 0.001))
+			let gotNpDst = unsafe extDstRect.Call()
+			t.Assert(ApproxEq(gotNpDst.x, 100.0, 0.001))
+			t.Assert(ApproxEq(gotNpDst.height, 400.0, 0.001))
+			let gotNpOri = unsafe extOrigin.Call()
+			t.Assert(ApproxEq(gotNpOri.x, 11.0, 0.001))
+			t.Assert(ApproxEq(gotNpOri.y, 12.0, 0.001))
+			t.Assert(ApproxEq(unsafe extRot.Call(), 30.0, 0.001))
+			t.Equal(unsafe getLastColor.Call(), 0x21436587u32)
+
+			// DrawTextPro: 48B Font + ptr + 7 floats + Color
+			let textPtr = match RequireCString("Raylib!", "text") {
+				.Ok(p) => p
+				.Err(e) => {
+					t.Fail(e.ToString())
+					return
+				}
+			}
+			defer unsafe alloc.Free(textPtr)
+			api.DrawTextPro(
+				font.Raw(),
+				.Some(textPtr),
+				Vec2(15.0, 25.0),
+				Vec2(3.0, 4.0),
+				15.0,
+				24.0,
+				2.5,
+				Rgba(0xAA, 0x55, 0x11, 0xFF),
+			)
+			t.Equal(unsafe getLastFontBase.Call(), 10)
+			t.Equal(unsafe extTextLen.Call(), 7)
+			let tpPos = unsafe getLastVec2.Call()
+			t.Assert(ApproxEq(tpPos.x, 15.0, 0.001))
+			t.Assert(ApproxEq(tpPos.y, 25.0, 0.001))
+			let tpOri = unsafe extOrigin.Call()
+			t.Assert(ApproxEq(tpOri.x, 3.0, 0.001))
+			t.Assert(ApproxEq(tpOri.y, 4.0, 0.001))
+			t.Assert(ApproxEq(unsafe extRot.Call(), 15.0, 0.001))
+			t.Assert(ApproxEq(unsafe extF1.Call(), 24.0, 0.001))
+			t.Assert(ApproxEq(unsafe extF2.Call(), 2.5, 0.001))
+			t.Equal(unsafe getLastColor.Call(), 0xAA5511FFu32)
+
+			// DrawRectanglePro & DrawRing
+			api.DrawRectanglePro(Rect(5.0, 6.0, 70.0, 80.0), Vec2(7.0, 8.0), 60.0, Rgba(0x33, 0x44, 0x55, 0x66))
+			let rpRec = unsafe getLastRect.Call()
+			t.Assert(ApproxEq(rpRec.x, 5.0, 0.001))
+			t.Assert(ApproxEq(rpRec.height, 80.0, 0.001))
+			let rpOri = unsafe extOrigin.Call()
+			t.Assert(ApproxEq(rpOri.x, 7.0, 0.001))
+			t.Assert(ApproxEq(rpOri.y, 8.0, 0.001))
+			t.Assert(ApproxEq(unsafe extRot.Call(), 60.0, 0.001))
+			t.Equal(unsafe getLastColor.Call(), 0x33445566u32)
+
+			api.DrawRing(Vec2(9.0, 10.0), 12.0, 20.0, 0.0, 180.0, 32, Rgba(0x77, 0x88, 0x99, 0xAA))
+			let ringC = unsafe getLastVec2.Call()
+			t.Assert(ApproxEq(ringC.x, 9.0, 0.001))
+			t.Assert(ApproxEq(ringC.y, 10.0, 0.001))
+			t.Assert(ApproxEq(unsafe extF1.Call(), 32.0, 0.001))
+			t.Assert(ApproxEq(unsafe extF2.Call(), 180.0, 0.001))
+			t.Equal(unsafe extI1.Call(), 32)
+			t.Equal(unsafe getLastColor.Call(), 0x778899AAu32)
+		}
+	}
+}

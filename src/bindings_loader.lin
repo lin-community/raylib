@@ -1,0 +1,311 @@
+//! Dynamic raylib `Api` table and `dynload` loader.
+
+import core.ffi
+import dynload
+
+/// Dynamically loaded C API function pointer table.
+pub struct Api {
+	handle: *ffi.CVoid
+	path: String
+	initWindow: ffi.CFunc[(I32, I32, ?*U8) -> Unit]
+	closeWindow: ffi.CFunc[() -> Unit]
+	windowShouldClose: ffi.CFunc[() -> Bool]
+	isWindowReady: ffi.CFunc[() -> Bool]
+	setTargetFPS: ffi.CFunc[(I32) -> Unit]
+	getFrameTime: ffi.CFunc[() -> F32]
+	getTime: ffi.CFunc[() -> F64]
+	getFPS: ffi.CFunc[() -> I32]
+	getScreenWidth: ffi.CFunc[() -> I32]
+	getScreenHeight: ffi.CFunc[() -> I32]
+	setConfigFlags: ffi.CFunc[(U32) -> Unit]
+	setTraceLogLevel: ffi.CFunc[(I32) -> Unit]
+	beginDrawing: ffi.CFunc[() -> Unit]
+	endDrawing: ffi.CFunc[() -> Unit]
+	clearBackground: ffi.CFunc[(Color) -> Unit]
+	beginMode2D: ffi.CFunc[(Camera2D) -> Unit]
+	endMode2D: ffi.CFunc[() -> Unit]
+	beginMode3D: ffi.CFunc[(Camera3D) -> Unit]
+	endMode3D: ffi.CFunc[() -> Unit]
+	isKeyPressed: ffi.CFunc[(I32) -> Bool]
+	isKeyDown: ffi.CFunc[(I32) -> Bool]
+	isKeyReleased: ffi.CFunc[(I32) -> Bool]
+	isKeyUp: ffi.CFunc[(I32) -> Bool]
+	isMouseButtonPressed: ffi.CFunc[(I32) -> Bool]
+	isMouseButtonDown: ffi.CFunc[(I32) -> Bool]
+	isMouseButtonReleased: ffi.CFunc[(I32) -> Bool]
+	isMouseButtonUp: ffi.CFunc[(I32) -> Bool]
+	getMouseX: ffi.CFunc[() -> I32]
+	getMouseY: ffi.CFunc[() -> I32]
+	getMousePosition: ffi.CFunc[() -> Vector2]
+	getMouseWheelMove: ffi.CFunc[() -> F32]
+	drawPixel: ffi.CFunc[(I32, I32, Color) -> Unit]
+	drawLine: ffi.CFunc[(I32, I32, I32, I32, Color) -> Unit]
+	drawCircle: ffi.CFunc[(I32, I32, F32, Color) -> Unit]
+	drawRectangle: ffi.CFunc[(I32, I32, I32, I32, Color) -> Unit]
+	drawRectangleRec: ffi.CFunc[(Rectangle, Color) -> Unit]
+	drawRectangleLines: ffi.CFunc[(I32, I32, I32, I32, Color) -> Unit]
+	drawText: ffi.CFunc[(?*U8, I32, I32, I32, Color) -> Unit]
+	drawFPS: ffi.CFunc[(I32, I32) -> Unit]
+	drawGrid: ffi.CFunc[(I32, F32) -> Unit]
+	drawCube: ffi.CFunc[(Vector3, F32, F32, F32, Color) -> Unit]
+	drawSphere: ffi.CFunc[(Vector3, F32, Color) -> Unit]
+	drawLine3D: ffi.CFunc[(Vector3, Vector3, Color) -> Unit]
+	loadTexture: ffi.CFunc[(?*U8) -> Texture2D]
+	unloadTexture: ffi.CFunc[(Texture2D) -> Unit]
+	drawTexture: ffi.CFunc[(Texture2D, I32, I32, Color) -> Unit]
+	loadFont: ffi.CFunc[(?*U8) -> Font]
+	unloadFont: ffi.CFunc[(Font) -> Unit]
+	drawTextEx: ffi.CFunc[(Font, ?*U8, Vector2, F32, F32, Color) -> Unit]
+	initAudioDevice: ffi.CFunc[() -> Unit]
+	closeAudioDevice: ffi.CFunc[() -> Unit]
+	isAudioDeviceReady: ffi.CFunc[() -> Bool]
+	loadSound: ffi.CFunc[(?*U8) -> Sound]
+	unloadSound: ffi.CFunc[(Sound) -> Unit]
+	playSound: ffi.CFunc[(Sound) -> Unit]
+	loadMusicStream: ffi.CFunc[(?*U8) -> Music]
+	unloadMusicStream: ffi.CFunc[(Music) -> Unit]
+	playMusicStream: ffi.CFunc[(Music) -> Unit]
+	updateMusicStream: ffi.CFunc[(Music) -> Unit]
+	winExt: WindowExtApi
+	inputExt: InputExtApi
+	shapes2dExt: Shapes2DExtApi
+	texturesExt: TexturesExtApi
+	textExt: TextExtApi
+	models3dExt: Models3DExtApi
+	audioExt: AudioExtApi
+}
+
+/// Total number of Raylib 5.5 C API symbols resolved by `LoadApi`.
+pub const RAYLIB_SYMBOL_COUNT: I64 = 273
+
+pub fun RequireSym(handle: *ffi.CVoid, name: String) -> *ffi.CVoid ! LoadError {
+	match DynSym(handle, name) {
+		.Some(ptr) => .Ok(ptr)
+		.None => .Err(LoadError.New(ERR_SYMBOL_NOT_FOUND, "missing symbol: " + name))
+	}
+}
+
+fun RequireDynSym(handle: dynload.DynHandle, name: String) -> *ffi.CVoid ! dynload.DynError {
+	match dynload.Sym(handle, name) {
+		.Ok(sym) => .Ok(sym.Raw())
+		.Err(err) => .Err(err)
+	}
+}
+
+fun LoadApiFromHandle(handle: dynload.DynHandle, path: String) -> ^Api ! dynload.DynError {
+	let rawHandle = match handle.Raw() {
+		.Some(h) => h
+		.None => return .Err(dynload.DynError.New(.Closed, "dynamic library handle is closed"))
+	}
+	let p0 = try RequireDynSym(handle, "InitWindow")
+	let p1 = try RequireDynSym(handle, "CloseWindow")
+	let p2 = try RequireDynSym(handle, "WindowShouldClose")
+	let p3 = try RequireDynSym(handle, "IsWindowReady")
+	let p4 = try RequireDynSym(handle, "SetTargetFPS")
+	let p5 = try RequireDynSym(handle, "GetFrameTime")
+	let p6 = try RequireDynSym(handle, "GetTime")
+	let p7 = try RequireDynSym(handle, "GetFPS")
+	let p8 = try RequireDynSym(handle, "GetScreenWidth")
+	let p9 = try RequireDynSym(handle, "GetScreenHeight")
+	let p10 = try RequireDynSym(handle, "SetConfigFlags")
+	let p11 = try RequireDynSym(handle, "SetTraceLogLevel")
+	let p12 = try RequireDynSym(handle, "BeginDrawing")
+	let p13 = try RequireDynSym(handle, "EndDrawing")
+	let p14 = try RequireDynSym(handle, "ClearBackground")
+	let p15 = try RequireDynSym(handle, "BeginMode2D")
+	let p16 = try RequireDynSym(handle, "EndMode2D")
+	let p17 = try RequireDynSym(handle, "BeginMode3D")
+	let p18 = try RequireDynSym(handle, "EndMode3D")
+	let p19 = try RequireDynSym(handle, "IsKeyPressed")
+	let p20 = try RequireDynSym(handle, "IsKeyDown")
+	let p21 = try RequireDynSym(handle, "IsKeyReleased")
+	let p22 = try RequireDynSym(handle, "IsKeyUp")
+	let p23 = try RequireDynSym(handle, "IsMouseButtonPressed")
+	let p24 = try RequireDynSym(handle, "IsMouseButtonDown")
+	let p25 = try RequireDynSym(handle, "IsMouseButtonReleased")
+	let p26 = try RequireDynSym(handle, "IsMouseButtonUp")
+	let p27 = try RequireDynSym(handle, "GetMouseX")
+	let p28 = try RequireDynSym(handle, "GetMouseY")
+	let p29 = try RequireDynSym(handle, "GetMousePosition")
+	let p30 = try RequireDynSym(handle, "GetMouseWheelMove")
+	let p31 = try RequireDynSym(handle, "DrawPixel")
+	let p32 = try RequireDynSym(handle, "DrawLine")
+	let p33 = try RequireDynSym(handle, "DrawCircle")
+	let p34 = try RequireDynSym(handle, "DrawRectangle")
+	let p35 = try RequireDynSym(handle, "DrawRectangleRec")
+	let p36 = try RequireDynSym(handle, "DrawRectangleLines")
+	let p37 = try RequireDynSym(handle, "DrawText")
+	let p38 = try RequireDynSym(handle, "DrawFPS")
+	let p39 = try RequireDynSym(handle, "DrawGrid")
+	let p40 = try RequireDynSym(handle, "DrawCube")
+	let p41 = try RequireDynSym(handle, "DrawSphere")
+	let p42 = try RequireDynSym(handle, "DrawLine3D")
+	let p43 = try RequireDynSym(handle, "LoadTexture")
+	let p44 = try RequireDynSym(handle, "UnloadTexture")
+	let p45 = try RequireDynSym(handle, "DrawTexture")
+	let p46 = try RequireDynSym(handle, "LoadFont")
+	let p47 = try RequireDynSym(handle, "UnloadFont")
+	let p48 = try RequireDynSym(handle, "DrawTextEx")
+	let p49 = try RequireDynSym(handle, "InitAudioDevice")
+	let p50 = try RequireDynSym(handle, "CloseAudioDevice")
+	let p51 = try RequireDynSym(handle, "IsAudioDeviceReady")
+	let p52 = try RequireDynSym(handle, "LoadSound")
+	let p53 = try RequireDynSym(handle, "UnloadSound")
+	let p54 = try RequireDynSym(handle, "PlaySound")
+	let p55 = try RequireDynSym(handle, "LoadMusicStream")
+	let p56 = try RequireDynSym(handle, "UnloadMusicStream")
+	let p57 = try RequireDynSym(handle, "PlayMusicStream")
+	let p58 = try RequireDynSym(handle, "UpdateMusicStream")
+	let winExt = try LoadWindowExtApi(handle)
+	let inputExt = try LoadInputExtApi(handle)
+	let shapes2dExt = try LoadShapes2DExtApi(handle)
+	let texturesExt = try LoadTexturesExtApi(handle)
+	let textExt = try LoadTextExtApi(handle)
+	let models3dExt = try LoadModels3DExtApi(handle)
+	let audioExt = try LoadAudioExtApi(handle)
+	.Ok(box Api{
+		handle: rawHandle
+		path: path
+		initWindow: p0 as ffi.CFunc[(I32, I32, ?*U8) -> Unit]
+		closeWindow: p1 as ffi.CFunc[() -> Unit]
+		windowShouldClose: p2 as ffi.CFunc[() -> Bool]
+		isWindowReady: p3 as ffi.CFunc[() -> Bool]
+		setTargetFPS: p4 as ffi.CFunc[(I32) -> Unit]
+		getFrameTime: p5 as ffi.CFunc[() -> F32]
+		getTime: p6 as ffi.CFunc[() -> F64]
+		getFPS: p7 as ffi.CFunc[() -> I32]
+		getScreenWidth: p8 as ffi.CFunc[() -> I32]
+		getScreenHeight: p9 as ffi.CFunc[() -> I32]
+		setConfigFlags: p10 as ffi.CFunc[(U32) -> Unit]
+		setTraceLogLevel: p11 as ffi.CFunc[(I32) -> Unit]
+		beginDrawing: p12 as ffi.CFunc[() -> Unit]
+		endDrawing: p13 as ffi.CFunc[() -> Unit]
+		clearBackground: p14 as ffi.CFunc[(Color) -> Unit]
+		beginMode2D: p15 as ffi.CFunc[(Camera2D) -> Unit]
+		endMode2D: p16 as ffi.CFunc[() -> Unit]
+		beginMode3D: p17 as ffi.CFunc[(Camera3D) -> Unit]
+		endMode3D: p18 as ffi.CFunc[() -> Unit]
+		isKeyPressed: p19 as ffi.CFunc[(I32) -> Bool]
+		isKeyDown: p20 as ffi.CFunc[(I32) -> Bool]
+		isKeyReleased: p21 as ffi.CFunc[(I32) -> Bool]
+		isKeyUp: p22 as ffi.CFunc[(I32) -> Bool]
+		isMouseButtonPressed: p23 as ffi.CFunc[(I32) -> Bool]
+		isMouseButtonDown: p24 as ffi.CFunc[(I32) -> Bool]
+		isMouseButtonReleased: p25 as ffi.CFunc[(I32) -> Bool]
+		isMouseButtonUp: p26 as ffi.CFunc[(I32) -> Bool]
+		getMouseX: p27 as ffi.CFunc[() -> I32]
+		getMouseY: p28 as ffi.CFunc[() -> I32]
+		getMousePosition: p29 as ffi.CFunc[() -> Vector2]
+		getMouseWheelMove: p30 as ffi.CFunc[() -> F32]
+		drawPixel: p31 as ffi.CFunc[(I32, I32, Color) -> Unit]
+		drawLine: p32 as ffi.CFunc[(I32, I32, I32, I32, Color) -> Unit]
+		drawCircle: p33 as ffi.CFunc[(I32, I32, F32, Color) -> Unit]
+		drawRectangle: p34 as ffi.CFunc[(I32, I32, I32, I32, Color) -> Unit]
+		drawRectangleRec: p35 as ffi.CFunc[(Rectangle, Color) -> Unit]
+		drawRectangleLines: p36 as ffi.CFunc[(I32, I32, I32, I32, Color) -> Unit]
+		drawText: p37 as ffi.CFunc[(?*U8, I32, I32, I32, Color) -> Unit]
+		drawFPS: p38 as ffi.CFunc[(I32, I32) -> Unit]
+		drawGrid: p39 as ffi.CFunc[(I32, F32) -> Unit]
+		drawCube: p40 as ffi.CFunc[(Vector3, F32, F32, F32, Color) -> Unit]
+		drawSphere: p41 as ffi.CFunc[(Vector3, F32, Color) -> Unit]
+		drawLine3D: p42 as ffi.CFunc[(Vector3, Vector3, Color) -> Unit]
+		loadTexture: p43 as ffi.CFunc[(?*U8) -> Texture2D]
+		unloadTexture: p44 as ffi.CFunc[(Texture2D) -> Unit]
+		drawTexture: p45 as ffi.CFunc[(Texture2D, I32, I32, Color) -> Unit]
+		loadFont: p46 as ffi.CFunc[(?*U8) -> Font]
+		unloadFont: p47 as ffi.CFunc[(Font) -> Unit]
+		drawTextEx: p48 as ffi.CFunc[(Font, ?*U8, Vector2, F32, F32, Color) -> Unit]
+		initAudioDevice: p49 as ffi.CFunc[() -> Unit]
+		closeAudioDevice: p50 as ffi.CFunc[() -> Unit]
+		isAudioDeviceReady: p51 as ffi.CFunc[() -> Bool]
+		loadSound: p52 as ffi.CFunc[(?*U8) -> Sound]
+		unloadSound: p53 as ffi.CFunc[(Sound) -> Unit]
+		playSound: p54 as ffi.CFunc[(Sound) -> Unit]
+		loadMusicStream: p55 as ffi.CFunc[(?*U8) -> Music]
+		unloadMusicStream: p56 as ffi.CFunc[(Music) -> Unit]
+		playMusicStream: p57 as ffi.CFunc[(Music) -> Unit]
+		updateMusicStream: p58 as ffi.CFunc[(Music) -> Unit]
+		winExt: winExt
+		inputExt: inputExt
+		shapes2dExt: shapes2dExt
+		texturesExt: texturesExt
+		textExt: textExt
+		models3dExt: models3dExt
+		audioExt: audioExt
+	})
+}
+
+// SAFETY: Initialized once and never reassigned; inner state is synchronized by dynload.SafeRegistry.
+unsafe var gApiRegistry: dynload.SafeRegistry[^Api] = dynload.SafeRegistry[^Api].New()
+// SAFETY: Initialized once and never reassigned; synchronization is provided by dynload.LoaderLock.
+unsafe var gInitLock: dynload.LoaderLock = dynload.LoaderLock.New()
+
+fun ApiRegistry() -> dynload.SafeRegistry[^Api] {
+	// SAFETY: Returns the immutable global SafeRegistry handle; all mutations are synchronized internally.
+	unsafe gApiRegistry
+}
+
+fun InitLock() -> dynload.LoaderLock {
+	// SAFETY: Returns the immutable global LoaderLock handle; synchronization is internal.
+	unsafe gInitLock
+}
+
+fun LoadApiUncached(overridePath: String) -> ^Api ! LoadError {
+	let temp = dynload.SafeRegistry[^Api].New()
+	match temp.LoadCandidates(CandidateLibraryPaths(overridePath), LoadApiFromHandle) {
+		.Ok(api) => .Ok(api)
+		.Err(err) => .Err(MapDynError(err))
+	}
+}
+
+fun LoadDefaultLocked() -> ^Api ! LoadError {
+	let reg = ApiRegistry()
+	if let .Some(cached) = reg.Current() {
+		return .Ok(cached)
+	}
+	match reg.LoadCandidates(CandidateLibraryPaths(""), LoadApiFromHandle) {
+		.Ok(api) => .Ok(api)
+		.Err(err) => .Err(MapDynError(err))
+	}
+}
+
+/// Loads the shared library (using cached default when `overridePath` is empty).
+pub fun LoadApi(overridePath: String) -> ^Api ! LoadError {
+	if overridePath != "" {
+		return LoadApiUncached(overridePath)
+	}
+	let lock = InitLock()
+	lock.Acquire()
+	defer {
+		lock.Release()
+	}
+	LoadDefaultLocked()
+}
+
+/// Explicitly loads the shared library from `path` and sets it as the default backend.
+pub fun LoadLibraryFrom(path: String) -> Unit ! LoadError {
+	let lock = InitLock()
+	lock.Acquire()
+	defer {
+		lock.Release()
+	}
+	let reg = ApiRegistry()
+	let candidates = CandidateLibraryPaths(path)
+	match reg.LoadCandidates(candidates, LoadApiFromHandle) {
+		.Ok(_) => .Ok(.())
+		.Err(err) => .Err(MapDynError(err))
+	}
+}
+
+/// Returns `true` if a usable shared library can be loaded on this machine.
+pub fun IsAvailable() -> Bool {
+	match LoadApi("") {
+		.Ok(_) => true
+		.Err(_) => false
+	}
+}
+
+/// Returns the loaded library path, or `""` if not loaded yet.
+pub fun LoadedLibraryPath() -> String {
+	ApiRegistry().CurrentPath()
+}

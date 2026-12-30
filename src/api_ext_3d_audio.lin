@@ -1,0 +1,288 @@
+//! Extended raylib Text, Models3D, and Audio API tables.
+
+import core.ffi
+import dynload
+
+// 5. Text & Font (+9 syms)
+// -----------------------------------------------------------------------------
+
+pub struct TextExtApi {
+	getFontDefault: ffi.CFunc[() -> Font]
+	loadFontEx: ffi.CFunc[(?*U8, I32, ?*I32, I32) -> Font]
+	isFontValid: ffi.CFunc[(Font) -> Bool]
+	drawTextPro: ffi.CFunc[(Font, ?*U8, Vector2, Vector2, F32, F32, F32, Color) -> Unit]
+	drawTextCodepoint: ffi.CFunc[(Font, I32, Vector2, F32, Color) -> Unit]
+	measureText: ffi.CFunc[(?*U8, I32) -> I32]
+	measureTextEx: ffi.CFunc[(Font, ?*U8, F32, F32) -> Vector2]
+	getGlyphIndex: ffi.CFunc[(Font, I32) -> I32]
+	setTextLineSpacing: ffi.CFunc[(I32) -> Unit]
+}
+
+fun LoadTextExtApi(handle: dynload.DynHandle) -> TextExtApi ! dynload.DynError {
+	let p0 = try RequireDynSym(handle, "GetFontDefault")
+	let p1 = try RequireDynSym(handle, "LoadFontEx")
+	let p2 = try RequireDynSym(handle, "IsFontValid")
+	let p3 = try RequireDynSym(handle, "DrawTextPro")
+	let p4 = try RequireDynSym(handle, "DrawTextCodepoint")
+	let p5 = try RequireDynSym(handle, "MeasureText")
+	let p6 = try RequireDynSym(handle, "MeasureTextEx")
+	let p7 = try RequireDynSym(handle, "GetGlyphIndex")
+	let p8 = try RequireDynSym(handle, "SetTextLineSpacing")
+	.Ok(TextExtApi{
+		getFontDefault: p0 as ffi.CFunc[() -> Font]
+		loadFontEx: p1 as ffi.CFunc[(?*U8, I32, ?*I32, I32) -> Font]
+		isFontValid: p2 as ffi.CFunc[(Font) -> Bool]
+		drawTextPro: p3 as ffi.CFunc[(Font, ?*U8, Vector2, Vector2, F32, F32, F32, Color) -> Unit]
+		drawTextCodepoint: p4 as ffi.CFunc[(Font, I32, Vector2, F32, Color) -> Unit]
+		measureText: p5 as ffi.CFunc[(?*U8, I32) -> I32]
+		measureTextEx: p6 as ffi.CFunc[(Font, ?*U8, F32, F32) -> Vector2]
+		getGlyphIndex: p7 as ffi.CFunc[(Font, I32) -> I32]
+		setTextLineSpacing: p8 as ffi.CFunc[(I32) -> Unit]
+	})
+}
+
+// -----------------------------------------------------------------------------
+// 6. 3D Camera, Primitives, Models, Meshes, Materials, Shaders (+39 syms)
+// -----------------------------------------------------------------------------
+
+pub struct Models3DExtApi {
+	updateCamera: ffi.CFunc[(?*Camera3D, I32) -> Unit]
+	getCameraMatrix: ffi.CFunc[(Camera3D) -> Matrix]
+	getWorldToScreen: ffi.CFunc[(Vector3, Camera3D) -> Vector2]
+	getScreenToWorldRay: ffi.CFunc[(Vector2, Camera3D) -> Ray]
+	drawCubeV: ffi.CFunc[(Vector3, Vector3, Color) -> Unit]
+	drawCubeWires: ffi.CFunc[(Vector3, F32, F32, F32, Color) -> Unit]
+	drawSphereEx: ffi.CFunc[(Vector3, F32, I32, I32, Color) -> Unit]
+	drawSphereWires: ffi.CFunc[(Vector3, F32, I32, I32, Color) -> Unit]
+	drawCylinder: ffi.CFunc[(Vector3, F32, F32, F32, I32, Color) -> Unit]
+	drawCylinderWires: ffi.CFunc[(Vector3, F32, F32, F32, I32, Color) -> Unit]
+	drawPlane: ffi.CFunc[(Vector3, Vector2, Color) -> Unit]
+	drawRay: ffi.CFunc[(Ray, Color) -> Unit]
+	drawBoundingBox: ffi.CFunc[(BoundingBox, Color) -> Unit]
+	loadModel: ffi.CFunc[(?*U8) -> Model]
+	loadModelFromMesh: ffi.CFunc[(Mesh) -> Model]
+	unloadModel: ffi.CFunc[(Model) -> Unit]
+	isModelValid: ffi.CFunc[(Model) -> Bool]
+	drawModel: ffi.CFunc[(Model, Vector3, F32, Color) -> Unit]
+	drawModelEx: ffi.CFunc[(Model, Vector3, Vector3, F32, Vector3, Color) -> Unit]
+	drawModelWires: ffi.CFunc[(Model, Vector3, F32, Color) -> Unit]
+	getModelBoundingBox: ffi.CFunc[(Model) -> BoundingBox]
+	genMeshCube: ffi.CFunc[(F32, F32, F32) -> Mesh]
+	genMeshSphere: ffi.CFunc[(F32, I32, I32) -> Mesh]
+	genMeshPlane: ffi.CFunc[(F32, F32, I32, I32) -> Mesh]
+	genMeshCylinder: ffi.CFunc[(F32, F32, I32) -> Mesh]
+	unloadMesh: ffi.CFunc[(Mesh) -> Unit]
+	getMeshBoundingBox: ffi.CFunc[(Mesh) -> BoundingBox]
+	loadMaterialDefault: ffi.CFunc[() -> Material]
+	unloadMaterial: ffi.CFunc[(Material) -> Unit]
+	loadShader: ffi.CFunc[(?*U8, ?*U8) -> Shader]
+	loadShaderFromMemory: ffi.CFunc[(?*U8, ?*U8) -> Shader]
+	unloadShader: ffi.CFunc[(Shader) -> Unit]
+	isShaderValid: ffi.CFunc[(Shader) -> Bool]
+	getShaderLocation: ffi.CFunc[(Shader, ?*U8) -> I32]
+	setShaderValue: ffi.CFunc[(Shader, I32, ?*ffi.CVoid, I32) -> Unit]
+	setShaderValueMatrix: ffi.CFunc[(Shader, I32, Matrix) -> Unit]
+	setShaderValueTexture: ffi.CFunc[(Shader, I32, Texture2D) -> Unit]
+	getRayCollisionSphere: ffi.CFunc[(Ray, Vector3, F32) -> RayCollision]
+	getRayCollisionBox: ffi.CFunc[(Ray, BoundingBox) -> RayCollision]
+	checkCollisionBoxes: ffi.CFunc[(BoundingBox, BoundingBox) -> Bool]
+	checkCollisionSpheres: ffi.CFunc[(Vector3, F32, Vector3, F32) -> Bool]
+}
+
+fun LoadModels3DExtApi(handle: dynload.DynHandle) -> Models3DExtApi ! dynload.DynError {
+	let p0 = try RequireDynSym(handle, "UpdateCamera")
+	let p1 = try RequireDynSym(handle, "GetCameraMatrix")
+	let p2 = try RequireDynSym(handle, "GetWorldToScreen")
+	let p3 = try RequireDynSym(handle, "GetScreenToWorldRay")
+	let p4 = try RequireDynSym(handle, "DrawCubeV")
+	let p5 = try RequireDynSym(handle, "DrawCubeWires")
+	let p6 = try RequireDynSym(handle, "DrawSphereEx")
+	let p7 = try RequireDynSym(handle, "DrawSphereWires")
+	let p8 = try RequireDynSym(handle, "DrawCylinder")
+	let p9 = try RequireDynSym(handle, "DrawCylinderWires")
+	let p10 = try RequireDynSym(handle, "DrawPlane")
+	let p11 = try RequireDynSym(handle, "DrawRay")
+	let p12 = try RequireDynSym(handle, "DrawBoundingBox")
+	let p13 = try RequireDynSym(handle, "LoadModel")
+	let p14 = try RequireDynSym(handle, "LoadModelFromMesh")
+	let p15 = try RequireDynSym(handle, "UnloadModel")
+	let p16 = try RequireDynSym(handle, "IsModelValid")
+	let p17 = try RequireDynSym(handle, "DrawModel")
+	let p18 = try RequireDynSym(handle, "DrawModelEx")
+	let p19 = try RequireDynSym(handle, "DrawModelWires")
+	let p20 = try RequireDynSym(handle, "GetModelBoundingBox")
+	let p21 = try RequireDynSym(handle, "GenMeshCube")
+	let p22 = try RequireDynSym(handle, "GenMeshSphere")
+	let p23 = try RequireDynSym(handle, "GenMeshPlane")
+	let p24 = try RequireDynSym(handle, "GenMeshCylinder")
+	let p25 = try RequireDynSym(handle, "UnloadMesh")
+	let p26 = try RequireDynSym(handle, "GetMeshBoundingBox")
+	let p27 = try RequireDynSym(handle, "LoadMaterialDefault")
+	let p28 = try RequireDynSym(handle, "UnloadMaterial")
+	let p29 = try RequireDynSym(handle, "LoadShader")
+	let p30 = try RequireDynSym(handle, "LoadShaderFromMemory")
+	let p31 = try RequireDynSym(handle, "UnloadShader")
+	let p32 = try RequireDynSym(handle, "IsShaderValid")
+	let p33 = try RequireDynSym(handle, "GetShaderLocation")
+	let p34 = try RequireDynSym(handle, "SetShaderValue")
+	let p35 = try RequireDynSym(handle, "SetShaderValueMatrix")
+	let p36 = try RequireDynSym(handle, "SetShaderValueTexture")
+	let p37 = try RequireDynSym(handle, "GetRayCollisionSphere")
+	let p38 = try RequireDynSym(handle, "GetRayCollisionBox")
+	let p39 = try RequireDynSym(handle, "CheckCollisionBoxes")
+	let p40 = try RequireDynSym(handle, "CheckCollisionSpheres")
+	.Ok(Models3DExtApi{
+		updateCamera: p0 as ffi.CFunc[(?*Camera3D, I32) -> Unit]
+		getCameraMatrix: p1 as ffi.CFunc[(Camera3D) -> Matrix]
+		getWorldToScreen: p2 as ffi.CFunc[(Vector3, Camera3D) -> Vector2]
+		getScreenToWorldRay: p3 as ffi.CFunc[(Vector2, Camera3D) -> Ray]
+		drawCubeV: p4 as ffi.CFunc[(Vector3, Vector3, Color) -> Unit]
+		drawCubeWires: p5 as ffi.CFunc[(Vector3, F32, F32, F32, Color) -> Unit]
+		drawSphereEx: p6 as ffi.CFunc[(Vector3, F32, I32, I32, Color) -> Unit]
+		drawSphereWires: p7 as ffi.CFunc[(Vector3, F32, I32, I32, Color) -> Unit]
+		drawCylinder: p8 as ffi.CFunc[(Vector3, F32, F32, F32, I32, Color) -> Unit]
+		drawCylinderWires: p9 as ffi.CFunc[(Vector3, F32, F32, F32, I32, Color) -> Unit]
+		drawPlane: p10 as ffi.CFunc[(Vector3, Vector2, Color) -> Unit]
+		drawRay: p11 as ffi.CFunc[(Ray, Color) -> Unit]
+		drawBoundingBox: p12 as ffi.CFunc[(BoundingBox, Color) -> Unit]
+		loadModel: p13 as ffi.CFunc[(?*U8) -> Model]
+		loadModelFromMesh: p14 as ffi.CFunc[(Mesh) -> Model]
+		unloadModel: p15 as ffi.CFunc[(Model) -> Unit]
+		isModelValid: p16 as ffi.CFunc[(Model) -> Bool]
+		drawModel: p17 as ffi.CFunc[(Model, Vector3, F32, Color) -> Unit]
+		drawModelEx: p18 as ffi.CFunc[(Model, Vector3, Vector3, F32, Vector3, Color) -> Unit]
+		drawModelWires: p19 as ffi.CFunc[(Model, Vector3, F32, Color) -> Unit]
+		getModelBoundingBox: p20 as ffi.CFunc[(Model) -> BoundingBox]
+		genMeshCube: p21 as ffi.CFunc[(F32, F32, F32) -> Mesh]
+		genMeshSphere: p22 as ffi.CFunc[(F32, I32, I32) -> Mesh]
+		genMeshPlane: p23 as ffi.CFunc[(F32, F32, I32, I32) -> Mesh]
+		genMeshCylinder: p24 as ffi.CFunc[(F32, F32, I32) -> Mesh]
+		unloadMesh: p25 as ffi.CFunc[(Mesh) -> Unit]
+		getMeshBoundingBox: p26 as ffi.CFunc[(Mesh) -> BoundingBox]
+		loadMaterialDefault: p27 as ffi.CFunc[() -> Material]
+		unloadMaterial: p28 as ffi.CFunc[(Material) -> Unit]
+		loadShader: p29 as ffi.CFunc[(?*U8, ?*U8) -> Shader]
+		loadShaderFromMemory: p30 as ffi.CFunc[(?*U8, ?*U8) -> Shader]
+		unloadShader: p31 as ffi.CFunc[(Shader) -> Unit]
+		isShaderValid: p32 as ffi.CFunc[(Shader) -> Bool]
+		getShaderLocation: p33 as ffi.CFunc[(Shader, ?*U8) -> I32]
+		setShaderValue: p34 as ffi.CFunc[(Shader, I32, ?*ffi.CVoid, I32) -> Unit]
+		setShaderValueMatrix: p35 as ffi.CFunc[(Shader, I32, Matrix) -> Unit]
+		setShaderValueTexture: p36 as ffi.CFunc[(Shader, I32, Texture2D) -> Unit]
+		getRayCollisionSphere: p37 as ffi.CFunc[(Ray, Vector3, F32) -> RayCollision]
+		getRayCollisionBox: p38 as ffi.CFunc[(Ray, BoundingBox) -> RayCollision]
+		checkCollisionBoxes: p39 as ffi.CFunc[(BoundingBox, BoundingBox) -> Bool]
+		checkCollisionSpheres: p40 as ffi.CFunc[(Vector3, F32, Vector3, F32) -> Bool]
+	})
+}
+
+// -----------------------------------------------------------------------------
+// 7. Audio: Device, Wave, Sound, Music, AudioStream (+31 syms)
+// -----------------------------------------------------------------------------
+
+pub struct AudioExtApi {
+	setMasterVolume: ffi.CFunc[(F32) -> Unit]
+	getMasterVolume: ffi.CFunc[() -> F32]
+	loadWave: ffi.CFunc[(?*U8) -> Wave]
+	unloadWave: ffi.CFunc[(Wave) -> Unit]
+	isWaveValid: ffi.CFunc[(Wave) -> Bool]
+	loadSoundFromWave: ffi.CFunc[(Wave) -> Sound]
+	isSoundValid: ffi.CFunc[(Sound) -> Bool]
+	stopSound: ffi.CFunc[(Sound) -> Unit]
+	pauseSound: ffi.CFunc[(Sound) -> Unit]
+	resumeSound: ffi.CFunc[(Sound) -> Unit]
+	isSoundPlaying: ffi.CFunc[(Sound) -> Bool]
+	setSoundVolume: ffi.CFunc[(Sound, F32) -> Unit]
+	setSoundPitch: ffi.CFunc[(Sound, F32) -> Unit]
+	setSoundPan: ffi.CFunc[(Sound, F32) -> Unit]
+	isMusicValid: ffi.CFunc[(Music) -> Bool]
+	stopMusicStream: ffi.CFunc[(Music) -> Unit]
+	pauseMusicStream: ffi.CFunc[(Music) -> Unit]
+	resumeMusicStream: ffi.CFunc[(Music) -> Unit]
+	seekMusicStream: ffi.CFunc[(Music, F32) -> Unit]
+	isMusicStreamPlaying: ffi.CFunc[(Music) -> Bool]
+	setMusicVolume: ffi.CFunc[(Music, F32) -> Unit]
+	setMusicPitch: ffi.CFunc[(Music, F32) -> Unit]
+	setMusicPan: ffi.CFunc[(Music, F32) -> Unit]
+	getMusicTimeLength: ffi.CFunc[(Music) -> F32]
+	getMusicTimePlayed: ffi.CFunc[(Music) -> F32]
+	loadAudioStream: ffi.CFunc[(U32, U32, U32) -> AudioStream]
+	unloadAudioStream: ffi.CFunc[(AudioStream) -> Unit]
+	isAudioStreamValid: ffi.CFunc[(AudioStream) -> Bool]
+	updateAudioStream: ffi.CFunc[(AudioStream, ?*ffi.CVoid, I32) -> Unit]
+	isAudioStreamProcessed: ffi.CFunc[(AudioStream) -> Bool]
+	playAudioStream: ffi.CFunc[(AudioStream) -> Unit]
+	stopAudioStream: ffi.CFunc[(AudioStream) -> Unit]
+	setAudioStreamVolume: ffi.CFunc[(AudioStream, F32) -> Unit]
+}
+
+fun LoadAudioExtApi(handle: dynload.DynHandle) -> AudioExtApi ! dynload.DynError {
+	let p0 = try RequireDynSym(handle, "SetMasterVolume")
+	let p1 = try RequireDynSym(handle, "GetMasterVolume")
+	let p2 = try RequireDynSym(handle, "LoadWave")
+	let p3 = try RequireDynSym(handle, "UnloadWave")
+	let p4 = try RequireDynSym(handle, "IsWaveValid")
+	let p5 = try RequireDynSym(handle, "LoadSoundFromWave")
+	let p6 = try RequireDynSym(handle, "IsSoundValid")
+	let p7 = try RequireDynSym(handle, "StopSound")
+	let p8 = try RequireDynSym(handle, "PauseSound")
+	let p9 = try RequireDynSym(handle, "ResumeSound")
+	let p10 = try RequireDynSym(handle, "IsSoundPlaying")
+	let p11 = try RequireDynSym(handle, "SetSoundVolume")
+	let p12 = try RequireDynSym(handle, "SetSoundPitch")
+	let p13 = try RequireDynSym(handle, "SetSoundPan")
+	let p14 = try RequireDynSym(handle, "IsMusicValid")
+	let p15 = try RequireDynSym(handle, "StopMusicStream")
+	let p16 = try RequireDynSym(handle, "PauseMusicStream")
+	let p17 = try RequireDynSym(handle, "ResumeMusicStream")
+	let p18 = try RequireDynSym(handle, "SeekMusicStream")
+	let p19 = try RequireDynSym(handle, "IsMusicStreamPlaying")
+	let p20 = try RequireDynSym(handle, "SetMusicVolume")
+	let p21 = try RequireDynSym(handle, "SetMusicPitch")
+	let p22 = try RequireDynSym(handle, "SetMusicPan")
+	let p23 = try RequireDynSym(handle, "GetMusicTimeLength")
+	let p24 = try RequireDynSym(handle, "GetMusicTimePlayed")
+	let p25 = try RequireDynSym(handle, "LoadAudioStream")
+	let p26 = try RequireDynSym(handle, "UnloadAudioStream")
+	let p27 = try RequireDynSym(handle, "IsAudioStreamValid")
+	let p28 = try RequireDynSym(handle, "UpdateAudioStream")
+	let p29 = try RequireDynSym(handle, "IsAudioStreamProcessed")
+	let p30 = try RequireDynSym(handle, "PlayAudioStream")
+	let p31 = try RequireDynSym(handle, "StopAudioStream")
+	let p32 = try RequireDynSym(handle, "SetAudioStreamVolume")
+	.Ok(AudioExtApi{
+		setMasterVolume: p0 as ffi.CFunc[(F32) -> Unit]
+		getMasterVolume: p1 as ffi.CFunc[() -> F32]
+		loadWave: p2 as ffi.CFunc[(?*U8) -> Wave]
+		unloadWave: p3 as ffi.CFunc[(Wave) -> Unit]
+		isWaveValid: p4 as ffi.CFunc[(Wave) -> Bool]
+		loadSoundFromWave: p5 as ffi.CFunc[(Wave) -> Sound]
+		isSoundValid: p6 as ffi.CFunc[(Sound) -> Bool]
+		stopSound: p7 as ffi.CFunc[(Sound) -> Unit]
+		pauseSound: p8 as ffi.CFunc[(Sound) -> Unit]
+		resumeSound: p9 as ffi.CFunc[(Sound) -> Unit]
+		isSoundPlaying: p10 as ffi.CFunc[(Sound) -> Bool]
+		setSoundVolume: p11 as ffi.CFunc[(Sound, F32) -> Unit]
+		setSoundPitch: p12 as ffi.CFunc[(Sound, F32) -> Unit]
+		setSoundPan: p13 as ffi.CFunc[(Sound, F32) -> Unit]
+		isMusicValid: p14 as ffi.CFunc[(Music) -> Bool]
+		stopMusicStream: p15 as ffi.CFunc[(Music) -> Unit]
+		pauseMusicStream: p16 as ffi.CFunc[(Music) -> Unit]
+		resumeMusicStream: p17 as ffi.CFunc[(Music) -> Unit]
+		seekMusicStream: p18 as ffi.CFunc[(Music, F32) -> Unit]
+		isMusicStreamPlaying: p19 as ffi.CFunc[(Music) -> Bool]
+		setMusicVolume: p20 as ffi.CFunc[(Music, F32) -> Unit]
+		setMusicPitch: p21 as ffi.CFunc[(Music, F32) -> Unit]
+		setMusicPan: p22 as ffi.CFunc[(Music, F32) -> Unit]
+		getMusicTimeLength: p23 as ffi.CFunc[(Music) -> F32]
+		getMusicTimePlayed: p24 as ffi.CFunc[(Music) -> F32]
+		loadAudioStream: p25 as ffi.CFunc[(U32, U32, U32) -> AudioStream]
+		unloadAudioStream: p26 as ffi.CFunc[(AudioStream) -> Unit]
+		isAudioStreamValid: p27 as ffi.CFunc[(AudioStream) -> Bool]
+		updateAudioStream: p28 as ffi.CFunc[(AudioStream, ?*ffi.CVoid, I32) -> Unit]
+		isAudioStreamProcessed: p29 as ffi.CFunc[(AudioStream) -> Bool]
+		playAudioStream: p30 as ffi.CFunc[(AudioStream) -> Unit]
+		stopAudioStream: p31 as ffi.CFunc[(AudioStream) -> Unit]
+		setAudioStreamVolume: p32 as ffi.CFunc[(AudioStream, F32) -> Unit]
+	})
+}

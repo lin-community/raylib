@@ -1,0 +1,367 @@
+//! Core raylib `Api` method wrappers.
+
+import core.ffi
+
+def Api {
+	pub fun Handle(self) -> *ffi.CVoid {
+		self.handle
+	}
+
+	pub fun LibraryPath(self) -> String {
+		self.path
+	}
+
+	pub fun InitWindow(self, width: I32, height: I32, title: ?*U8) {
+		let f = self.initWindow
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(width, height, title)
+	}
+
+	pub fun CloseWindow(self) {
+		let f = self.closeWindow
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun WindowShouldClose(self) -> Bool {
+		let f = self.windowShouldClose
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun IsWindowReady(self) -> Bool {
+		let f = self.isWindowReady
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun SetTargetFPS(self, fps: I32) {
+		let f = self.setTargetFPS
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(fps)
+	}
+
+	pub fun GetFrameTime(self) -> F32 {
+		let f = self.getFrameTime
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun GetTime(self) -> F64 {
+		let f = self.getTime
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun GetFPS(self) -> I32 {
+		let f = self.getFPS
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun GetScreenWidth(self) -> I32 {
+		let f = self.getScreenWidth
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun GetScreenHeight(self) -> I32 {
+		let f = self.getScreenHeight
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun SetConfigFlags(self, flags: U32) {
+		let f = self.setConfigFlags
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(flags)
+	}
+
+	pub fun SetTraceLogLevel(self, logLevel: I32) {
+		let f = self.setTraceLogLevel
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(logLevel)
+	}
+
+	pub fun BeginDrawing(self) {
+		let f = self.beginDrawing
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun EndDrawing(self) {
+		let f = self.endDrawing
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun ClearBackground(self, color: Color) {
+		let f = self.clearBackground
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(color)
+	}
+
+	pub fun BeginMode2D(self, camera: Camera2D) {
+		let f = self.beginMode2D
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(camera)
+	}
+
+	pub fun EndMode2D(self) {
+		let f = self.endMode2D
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun BeginMode3D(self, camera: Camera3D) {
+		let f = self.beginMode3D
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(camera)
+	}
+
+	pub fun EndMode3D(self) {
+		let f = self.endMode3D
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun IsKeyPressed(self, key: I32) -> Bool {
+		let f = self.isKeyPressed
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(key)
+	}
+
+	pub fun IsKeyDown(self, key: I32) -> Bool {
+		let f = self.isKeyDown
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(key)
+	}
+
+	pub fun IsKeyReleased(self, key: I32) -> Bool {
+		let f = self.isKeyReleased
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(key)
+	}
+
+	pub fun IsKeyUp(self, key: I32) -> Bool {
+		let f = self.isKeyUp
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(key)
+	}
+
+	pub fun IsMouseButtonPressed(self, button: I32) -> Bool {
+		let f = self.isMouseButtonPressed
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(button)
+	}
+
+	pub fun IsMouseButtonDown(self, button: I32) -> Bool {
+		let f = self.isMouseButtonDown
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(button)
+	}
+
+	pub fun IsMouseButtonReleased(self, button: I32) -> Bool {
+		let f = self.isMouseButtonReleased
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(button)
+	}
+
+	pub fun IsMouseButtonUp(self, button: I32) -> Bool {
+		let f = self.isMouseButtonUp
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(button)
+	}
+
+	pub fun GetMouseX(self) -> I32 {
+		let f = self.getMouseX
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun GetMouseY(self) -> I32 {
+		let f = self.getMouseY
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun GetMousePosition(self) -> Vector2 {
+		let f = self.getMousePosition
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun GetMouseWheelMove(self) -> F32 {
+		let f = self.getMouseWheelMove
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun DrawPixel(self, posX: I32, posY: I32, color: Color) {
+		let f = self.drawPixel
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(posX, posY, color)
+	}
+
+	pub fun DrawLine(self, startPosX: I32, startPosY: I32, endPosX: I32, endPosY: I32, color: Color) {
+		let f = self.drawLine
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(startPosX, startPosY, endPosX, endPosY, color)
+	}
+
+	pub fun DrawCircle(self, centerX: I32, centerY: I32, radius: F32, color: Color) {
+		let f = self.drawCircle
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(centerX, centerY, radius, color)
+	}
+
+	pub fun DrawRectangle(self, posX: I32, posY: I32, width: I32, height: I32, color: Color) {
+		let f = self.drawRectangle
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(posX, posY, width, height, color)
+	}
+
+	pub fun DrawRectangleRec(self, rec: Rectangle, color: Color) {
+		let f = self.drawRectangleRec
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(rec, color)
+	}
+
+	pub fun DrawRectangleLines(self, posX: I32, posY: I32, width: I32, height: I32, color: Color) {
+		let f = self.drawRectangleLines
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(posX, posY, width, height, color)
+	}
+
+	pub fun DrawText(self, text: ?*U8, posX: I32, posY: I32, fontSize: I32, color: Color) {
+		let f = self.drawText
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(text, posX, posY, fontSize, color)
+	}
+
+	pub fun DrawFPS(self, posX: I32, posY: I32) {
+		let f = self.drawFPS
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(posX, posY)
+	}
+
+	pub fun DrawGrid(self, slices: I32, spacing: F32) {
+		let f = self.drawGrid
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(slices, spacing)
+	}
+
+	pub fun DrawCube(self, position: Vector3, width: F32, height: F32, length: F32, color: Color) {
+		let f = self.drawCube
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(position, width, height, length, color)
+	}
+
+	pub fun DrawSphere(self, centerPos: Vector3, radius: F32, color: Color) {
+		let f = self.drawSphere
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(centerPos, radius, color)
+	}
+
+	pub fun DrawLine3D(self, startPos: Vector3, endPos: Vector3, color: Color) {
+		let f = self.drawLine3D
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(startPos, endPos, color)
+	}
+
+	pub fun LoadTexture(self, fileName: ?*U8) -> Texture2D {
+		let f = self.loadTexture
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(fileName)
+	}
+
+	pub fun UnloadTexture(self, texture: Texture2D) {
+		let f = self.unloadTexture
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(texture)
+	}
+
+	pub fun DrawTexture(self, texture: Texture2D, posX: I32, posY: I32, tint: Color) {
+		let f = self.drawTexture
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(texture, posX, posY, tint)
+	}
+
+	pub fun LoadFont(self, fileName: ?*U8) -> Font {
+		let f = self.loadFont
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(fileName)
+	}
+
+	pub fun UnloadFont(self, font: Font) {
+		let f = self.unloadFont
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(font)
+	}
+
+	pub fun DrawTextEx(self, font: Font, text: ?*U8, position: Vector2, fontSize: F32, spacing: F32, tint: Color) {
+		let f = self.drawTextEx
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(font, text, position, fontSize, spacing, tint)
+	}
+
+	pub fun InitAudioDevice(self) {
+		let f = self.initAudioDevice
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun CloseAudioDevice(self) {
+		let f = self.closeAudioDevice
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun IsAudioDeviceReady(self) -> Bool {
+		let f = self.isAudioDeviceReady
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call()
+	}
+
+	pub fun LoadSound(self, fileName: ?*U8) -> Sound {
+		let f = self.loadSound
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(fileName)
+	}
+
+	pub fun UnloadSound(self, sound: Sound) {
+		let f = self.unloadSound
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(sound)
+	}
+
+	pub fun PlaySound(self, sound: Sound) {
+		let f = self.playSound
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(sound)
+	}
+
+	pub fun LoadMusicStream(self, fileName: ?*U8) -> Music {
+		let f = self.loadMusicStream
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(fileName)
+	}
+
+	pub fun UnloadMusicStream(self, music: Music) {
+		let f = self.unloadMusicStream
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(music)
+	}
+
+	pub fun PlayMusicStream(self, music: Music) {
+		let f = self.playMusicStream
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(music)
+	}
+
+	pub fun UpdateMusicStream(self, music: Music) {
+		let f = self.updateMusicStream
+		// SAFETY: C function pointer resolved from the loaded native library matching its C ABI; caller guarantees valid handles and pointer bounds.
+		unsafe f.Call(music)
+	}
+}
