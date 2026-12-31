@@ -1,11 +1,11 @@
 [package]
 name = "raylib"
-version = "0.1.5"
+version = "0.1.6"
 entry = "src"
 description = "Raylib 5 dynamic FFI bindings (core.ffi/std.ffi) and idiomatic 2D/3D graphics, input, and audio wrapper for Lin."
 description_zh = "基于 core.ffi/std.ffi 动态加载的 Lin 语言 Raylib 5 绑定与惯用 2D/3D 图形、输入及音频封装库。"
 license = "Apache-2.0"
-lin = ">=0.22.0-rc.1"
+lin = ">=0.22.0"
 
 [dependencies]
 "lin-community/dynload" = ">=0.1.7"
