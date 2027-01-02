@@ -7,13 +7,13 @@ Raylib 5.5 dynamic FFI bindings and idiomatic 2D/3D graphics, input, and audio w
 ## Requirements
 
 - **Lin**: `>= 0.22.0`
-- **Dependency**: `"lin-community/dynload" = ">=0.1.5"`
+- **Dependency**: `"lin-community/dynload" = ">=0.1.7"`
 
 ## Installation
 
 ```toml
 [dependencies]
-"lin-community/raylib" = "0.1.3"
+"lin-community/raylib" = ">=0.1.7"
 ```
 
 ## Features
@@ -123,20 +123,22 @@ bindgen --mode dynamic \
 
 ```sh
 lin fmt --check .
-lin check --deny-warnings .
+lin check --deny-warnings --include-tests .
 lin test --no-cache -v .
+lin test --no-cache --opt speed -v .
 lin test --no-cache --race .
+lin test --no-cache --ubsan .
 ```
 
-## Benchmarks
+## Benchmarks (`Lin 0.22.0`)
 
-Recorded reference medians (`aarch64-macos`):
+Measured on `aarch64-macos` (`lin bench --opt speed --time 100ms --samples 3 .`; `303/303` audited `// SAFETY:` sites):
 
-| Benchmark | Median |
-| :--- | :---: |
-| `BenchCandidateLibraryPaths` | `740.2 ns` |
-| `BenchColorAndAlphaOps` | `12.0 ns` |
-| `BenchVec2Math1k` | `4.9 us` |
+| Benchmark | Median | B/op | allocs/op |
+| :--- | :---: | :---: | :---: |
+| `BenchCandidateLibraryPaths` | `2.4 us` | `228 B` | `4` |
+| `BenchColorAndAlphaOps` | `39.6 ns` | `0 B` | `0` |
+| `BenchVec2Math1k` | `5.4 us` | `0 B` | `0` |
 
 ## License
 

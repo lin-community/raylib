@@ -7,13 +7,13 @@
 ## 环境要求
 
 - **Lin**：`>= 0.22.0`
-- **依赖**：`"lin-community/dynload" = ">=0.1.5"`
+- **依赖**：`"lin-community/dynload" = ">=0.1.7"`
 
 ## 安装
 
 ```toml
 [dependencies]
-"lin-community/raylib" = "0.1.3"
+"lin-community/raylib" = ">=0.1.7"
 ```
 
 ## 功能特性
@@ -90,23 +90,25 @@ bindgen --mode dynamic \
   --rename keep
 ```
 
-## 性能基准
+## 性能基准（`Lin 0.22.0`）
 
-参考中位数（`aarch64-macos`）：
+在 `aarch64-macos` 上实测（`lin bench --opt speed --time 100ms --samples 3 .`；`303/303` 处 `unsafe` 均附 `// SAFETY:` 审计注释）：
 
-| 基准项 | 中位数 |
-| :--- | :---: |
-| `BenchCandidateLibraryPaths` | `740.2 ns` |
-| `BenchColorAndAlphaOps` | `12.0 ns` |
-| `BenchVec2Math1k` | `4.9 us` |
+| 基准项 | 中位数 | B/op | allocs/op |
+| :--- | :---: | :---: | :---: |
+| `BenchCandidateLibraryPaths` | `2.4 us` | `228 B` | `4` |
+| `BenchColorAndAlphaOps` | `39.6 ns` | `0 B` | `0` |
+| `BenchVec2Math1k` | `5.4 us` | `0 B` | `0` |
 
 ## 开发与验证
 
 ```sh
 lin fmt --check .
-lin check --deny-warnings .
+lin check --deny-warnings --include-tests .
 lin test --no-cache -v .
+lin test --no-cache --opt speed -v .
 lin test --no-cache --race .
+lin test --no-cache --ubsan .
 ```
 
 ## 许可证
