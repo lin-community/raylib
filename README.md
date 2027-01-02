@@ -132,13 +132,13 @@ lin test --no-cache --ubsan .
 
 ## Benchmarks (`Lin 0.22.0`)
 
-Measured on `aarch64-macos` (`lin bench --opt speed --time 100ms --samples 3 .`; `303/303` audited `// SAFETY:` sites):
+Measured on `aarch64-macos` (`v0.1.8`, `lin bench --opt speed --time 100ms --samples 3 .`; `303/303` audited `// SAFETY:` sites):
 
 | Benchmark | Median | B/op | allocs/op |
 | :--- | :---: | :---: | :---: |
-| `BenchCandidateLibraryPaths` | `2.4 us` | `228 B` | `4` |
-| `BenchColorAndAlphaOps` | `39.6 ns` | `0 B` | `0` |
-| `BenchVec2Math1k` | `5.4 us` | `0 B` | `0` |
+| `BenchCandidateLibraryPaths` | `1.7 us` | `226 B` | `4` |
+| `BenchColorAndAlphaOps` | `30.5 ns` | `0 B` | `0` |
+| `BenchVec2Math1k` | `9.5 us` | `0 B` | `0` |
 
 ## License
 

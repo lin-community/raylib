@@ -92,13 +92,13 @@ bindgen --mode dynamic \
 
 ## 性能基准（`Lin 0.22.0`）
 
-在 `aarch64-macos` 上实测（`lin bench --opt speed --time 100ms --samples 3 .`；`303/303` 处 `unsafe` 均附 `// SAFETY:` 审计注释）：
+在 `aarch64-macos` 上实测（`v0.1.8`，`lin bench --opt speed --time 100ms --samples 3 .`；`303/303` 处 `unsafe` 均附 `// SAFETY:` 审计注释）：
 
 | 基准项 | 中位数 | B/op | allocs/op |
 | :--- | :---: | :---: | :---: |
-| `BenchCandidateLibraryPaths` | `2.4 us` | `228 B` | `4` |
-| `BenchColorAndAlphaOps` | `39.6 ns` | `0 B` | `0` |
-| `BenchVec2Math1k` | `5.4 us` | `0 B` | `0` |
+| `BenchCandidateLibraryPaths` | `1.7 us` | `226 B` | `4` |
+| `BenchColorAndAlphaOps` | `30.5 ns` | `0 B` | `0` |
+| `BenchVec2Math1k` | `9.5 us` | `0 B` | `0` |
 
 ## 开发与验证
 
